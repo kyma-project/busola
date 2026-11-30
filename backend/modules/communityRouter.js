@@ -2,12 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import jsyaml from 'js-yaml';
 import config from '../src/config/config.js';
-import request from '../utils/request.js';
+import request, { UnsupportedProtocolError } from '../utils/request.js';
 import { validateGithub } from '../utils/validators.js';
 import {
   PrivateIPUsedError,
-  ResponseTooLargeError,
   RequestTimeoutError,
+  ResponseTooLargeError,
 } from '../utils/http-errors.js';
 
 const router = express.Router();
@@ -48,9 +48,18 @@ async function handleGetCommunityResource(req, res) {
       });
     }
 
+    if (response.status < 200 || response.status >= 300) {
+      return res.status(502).json({
+        message: 'Community resource endpoint returned an error.',
+      });
+    }
+
     res.json(jsyaml.loadAll(response.body));
   } catch (error) {
-    if (error instanceof PrivateIPUsedError) {
+    if (
+      error instanceof PrivateIPUsedError ||
+      error instanceof UnsupportedProtocolError
+    ) {
       return res
         .status(400)
         .json({ message: 'Invalid or untrusted link provided.' });
