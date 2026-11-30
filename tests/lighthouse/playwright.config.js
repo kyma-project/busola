@@ -10,7 +10,15 @@ const config = {
   // Exclude Lighthouse-performance and user-flow performance specs: they run
   // under playwright.performance.config.js in a separate non-gating CI step
   // with its own timeouts and reporters.
-  testIgnore: ['**/*.perf.spec.js', 'performance/**', 'performance.spec.js'],
+  // Also exclude lib/ unit tests: they are vitest specs (run via `npm run
+  // test:unit`) and match Playwright's default *.test.js pattern, but crash
+  // when loaded outside a vitest runner.
+  testIgnore: [
+    '**/*.perf.spec.js',
+    'performance/**',
+    'performance.spec.js',
+    'lib/**',
+  ],
   timeout: 120 * 1000,
   expect: {
     timeout: 20 * 1000,

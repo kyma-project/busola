@@ -4,8 +4,5 @@ export default defineConfig({
   test: {
     include: ['lib/**/*.test.js'],
     environment: 'node',
-    experimental: {
-      viteModuleRunner: false,
-    },
   },
 });
