@@ -55,23 +55,16 @@ const handleUpgrade = (webSocketServer) => {
       config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
 
     let allowed = true;
-    let remoteAddress = targetURL.hostname;
     if (!allowPrivateIps) {
-      await resolveOrBlockPrivateIpAddress(
-        targetURL.hostname,
-        {},
-        (err, address) => {
-          if (err) {
-            allowed = false;
-            socket.end(
-              'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
-            );
-            socket.destroy();
-            return;
-          }
-          remoteAddress = address;
-        },
-      );
+      await resolveOrBlockPrivateIpAddress(targetURL.hostname, {}, (err, _) => {
+        if (err) {
+          allowed = false;
+          socket.end(
+            'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+          );
+          socket.destroy();
+        }
+      });
     }
 
     if (!allowed) {
@@ -80,7 +73,6 @@ const handleUpgrade = (webSocketServer) => {
 
     req.logger = logger;
     req.authHeaders = parsedHeaders;
-    req.remoteAddress = remoteAddress;
     webSocketServer.handleUpgrade(req, socket, head, function done(ws) {
       webSocketServer.emit('connection', ws, req);
     });
