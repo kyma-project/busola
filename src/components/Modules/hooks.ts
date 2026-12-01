@@ -29,6 +29,10 @@ import { usePost } from 'shared/hooks/BackendAPI/usePost';
 import { usePopulateWithNamespace } from 'hooks/usePopulateWithNamespace';
 import { useTranslation } from 'react-i18next';
 import type { K8sResource } from 'types';
+import {
+  clearVisibleInterval,
+  setVisibleInterval,
+} from 'shared/utils/visibleInterval';
 
 export function useModuleStatus(resource: KymaResourceType) {
   const fetch = useFetch();
@@ -178,8 +182,8 @@ export const useFetchModuleData = (
     fetchAll(false);
 
     if (pollingInterval && pollingInterval > 0) {
-      const intervalId = setInterval(() => fetchAll(true), pollingInterval);
-      return () => clearInterval(intervalId);
+      const handle = setVisibleInterval(() => fetchAll(true), pollingInterval);
+      return () => clearVisibleInterval(handle);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleTemplates, moduleTemplatesLoading, pollingInterval]);
@@ -381,14 +385,14 @@ export const useModulesLiveResources = (
 
     checkLiveResources();
 
-    let intervalId: ReturnType<typeof setInterval> | undefined;
+    let handle: ReturnType<typeof setVisibleInterval> | undefined;
     if (pollingInterval) {
-      intervalId = setInterval(checkLiveResources, pollingInterval);
+      handle = setVisibleInterval(checkLiveResources, pollingInterval);
     }
 
     return () => {
       cancelled = true;
-      if (intervalId) clearInterval(intervalId);
+      clearVisibleInterval(handle);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modulesKey, loading, pollingInterval]);

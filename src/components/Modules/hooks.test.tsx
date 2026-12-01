@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useFetchModuleData, useModulesLiveResources } from './hooks';
 import type { ModuleTemplateType } from './support';
+import { mockPageVisibility } from 'testing/pageVisibility';
 
 const fetchMock = vi.fn();
 vi.mock('shared/hooks/BackendAPI/useFetch', () => ({
@@ -84,6 +85,26 @@ describe('useFetchModuleData', () => {
         },
       );
     }
+  });
+
+  it('does not look up the managers while the tab is hidden', async () => {
+    vi.useFakeTimers();
+    const setVisibility = mockPageVisibility();
+    fetchMock.mockImplementation(async () => Response.json({ items: [] }));
+    renderHook(() =>
+      useFetchModuleData(templates, selectManager, 'manager', false, 5000),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fetchMock.mockClear();
+
+    setVisibility('hidden');
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    setVisibility('visible');
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
   });
 
   it('reports a shared failure for each affected template and keeps successful results', async () => {

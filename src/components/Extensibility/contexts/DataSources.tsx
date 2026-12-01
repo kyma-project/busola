@@ -16,6 +16,10 @@ import { jsonataWrapper } from '../helpers/jsonataWrapper';
 import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { useObjectState } from 'shared/useObjectState';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
+import {
+  clearVisibleInterval,
+  setVisibleInterval,
+} from 'shared/utils/visibleInterval';
 
 export interface Resource {
   metadata: {
@@ -88,7 +92,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
   // safer than useState for concurrency - we don't want to duplicate the requests
   const dataSourcesDict = useRef<DataSourcesDict>({});
   // refetch intervals
-  const intervals = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const intervals = useRef<ReturnType<typeof setVisibleInterval>[]>([]);
   const fallbackNamespace = useAtomValue(activeNamespaceIdAtom);
   const stateConditions = useAtomValue(resourcesConditionsAtom);
   const [refetchSource, setRefetchSource] = useState('');
@@ -99,7 +103,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
 
   // clear timeouts on component unmount
 
-  useEffect(() => () => intervals.current.forEach(clearInterval), []);
+  useEffect(() => () => intervals.current.forEach(clearVisibleInterval), []);
   useEffect(
     () => () => {
       if (stateConditions && store) {
@@ -247,9 +251,9 @@ export const DataSourcesContextProvider: FC<Props> = ({
       });
 
       const REFETCH_INTERVAL = 6000;
-      intervals.current.forEach(clearInterval);
+      intervals.current.forEach(clearVisibleInterval);
       intervals.current.push(
-        setInterval(
+        setVisibleInterval(
           () => fetchResource(dataSource, dataSourceName, resource),
           REFETCH_INTERVAL,
         ),
