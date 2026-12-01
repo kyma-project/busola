@@ -1,7 +1,7 @@
 name: All Checks passed
 on:
   pull_request:
-    types: [ opened, edited, synchronize, reopened, ready_for_review ]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   merge_group:
 
 concurrency:
@@ -15,7 +15,8 @@ jobs:
       checks: read
       contents: read
     steps:
-        uses: step-security/allcheckspassed@c00c70ebb41bb057d9a00f6b97bfbc6f6e4c2f30 # v2.3.0
+      - uses: step-security/allcheckspassed@c00c70ebb41bb057d9a00f6b97bfbc6f6e4c2f30 # v2.3.0
         with:
-          retries: '40'
-          polling_interval: '1'
+          poll: 'true'
+          polling_interval: '1' # minutes between polls
+          delay: '1' # minutes to wait before first poll

@@ -22,4 +22,4 @@ k3d cluster create k3dCluster \
   --port 80:80@loadbalancer \
   --port 443:443@loadbalancer \
   --wait
-kubectl wait --for=condition=Ready nodes --all --timeout=0
+kubectl wait --for=condition=Ready nodes --all --timeout=120s
