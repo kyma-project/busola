@@ -3,6 +3,8 @@ import parseProtocolHeaders from './protocolHeaderParser.js';
 import { pinoWebSocketLogger } from '../../logging/index.js';
 import { InvalidInputError } from '../errors/errors.js';
 import { WebSocketConnection } from './connection.js';
+import { resolveOrBlockPrivateIpAddress } from '../../utils/network-utils.js';
+import config from '../config/config.js';
 
 function buildRemoteURL(url, remoteURL) {
   const remoteServerAddress = remoteURL.replace('https://', '');
@@ -16,16 +18,18 @@ const baseURLStub = 'https://localhost';
 const webSocketPath = '/backend/ws/';
 
 const handleUpgrade = (webSocketServer) => {
-  return function (req, socket, head) {
+  return async function (req, socket, head) {
     const logger = pinoWebSocketLogger(req);
-    logger.info({ url: req.url }, 'Upgrade Triggered');
+    logger.info('Upgrade Triggered');
+
     const { pathname } = new URL(req.url, baseURLStub);
     if (!pathname.startsWith(webSocketPath)) {
       socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      socket.destroy();
       return;
     }
 
-    let parsedHeaders;
+    let parsedHeaders = {};
     try {
       parsedHeaders = parseProtocolHeaders(
         req.headers['sec-websocket-protocol'],
@@ -37,11 +41,46 @@ const handleUpgrade = (webSocketServer) => {
         socket.end('HTTP/1.1 500 Internal Server Error\r\n\r\n');
         logger.error({ err: e }, 'Error during parsing headers');
       }
+      socket.destroy();
+      return;
+    }
+
+    const targetURL = URL.parse(parsedHeaders?.clusterURL || '');
+    if (!targetURL) {
+      socket.end('HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    const allowPrivateIps =
+      config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
+
+    let allowed = true;
+    let remoteAddress = targetURL.hostname;
+    if (!allowPrivateIps) {
+      await resolveOrBlockPrivateIpAddress(
+        targetURL.hostname,
+        {},
+        (err, address) => {
+          if (err) {
+            allowed = false;
+            socket.end(
+              'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+            );
+            socket.destroy();
+            return;
+          }
+          remoteAddress = address;
+        },
+      );
+    }
+
+    if (!allowed) {
       return;
     }
 
     req.logger = logger;
     req.authHeaders = parsedHeaders;
+    req.remoteAddress = remoteAddress;
     webSocketServer.handleUpgrade(req, socket, head, function done(ws) {
       webSocketServer.emit('connection', ws, req);
     });
@@ -72,7 +111,7 @@ export default function registerWebSocket(server) {
     let connection = null;
     req.logger.info('Starting WebSocket connection proxy');
     try {
-      const url = new URL(req.url, 'http://' + req.socket.remoteAddress);
+      const url = new URL(req.url, 'wss://' + req.socket.remoteAddress);
       const remoteURL = buildRemoteURL(url, req.authHeaders.clusterURL);
       req.logger.info('Connecting to:' + remoteURL);
 
