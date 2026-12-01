@@ -24,8 +24,7 @@ const handleUpgrade = (webSocketServer) => {
 
     const { pathname } = new URL(req.url, baseURLStub);
     if (!pathname.startsWith(webSocketPath)) {
-      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
-      socket.destroy();
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n', () => socket.destroy());
       return;
     }
 
@@ -36,33 +35,42 @@ const handleUpgrade = (webSocketServer) => {
       );
     } catch (e) {
       if (e instanceof InvalidInputError) {
-        socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+        socket.end('HTTP/1.1 400 Bad Request\r\n\r\n', () => socket.destroy());
       } else {
-        socket.end('HTTP/1.1 500 Internal Server Error\r\n\r\n');
+        socket.end('HTTP/1.1 500 Internal Server Error\r\n\r\n', () =>
+          socket.destroy(),
+        );
         logger.error({ err: e }, 'Error during parsing headers');
       }
-      socket.destroy();
       return;
     }
 
     const targetURL = URL.parse(parsedHeaders?.clusterURL || '');
-    if (!targetURL) {
-      socket.end('HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n');
-      socket.destroy();
+    if (!targetURL || targetURL.protocol !== 'https:') {
+      socket.end(
+        'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+        () => socket.destroy(),
+      );
       return;
     }
     const allowPrivateIps =
       config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
 
+    const hostname = targetURL.hostname;
+    const host =
+      hostname.startsWith('[') && hostname.endsWith(']')
+        ? hostname.slice(1, -1)
+        : hostname;
+
     let allowed = true;
     if (!allowPrivateIps) {
-      await resolveOrBlockPrivateIpAddress(targetURL.hostname, {}, (err, _) => {
+      await resolveOrBlockPrivateIpAddress(host, {}, (err, _) => {
         if (err) {
           allowed = false;
           socket.end(
             'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+            () => socket.destroy(),
           );
-          socket.destroy();
         }
       });
     }
