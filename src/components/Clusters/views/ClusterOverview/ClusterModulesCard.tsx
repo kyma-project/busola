@@ -10,6 +10,7 @@ import { useFeature } from 'hooks/useFeature';
 import { configFeaturesNames } from 'state/types';
 import { HttpError } from 'shared/hooks/BackendAPI/config';
 import { KymaResourceStatusModuleType } from 'components/Modules/support';
+import { CLUSTER_OVERVIEW_POLLING_INTERVAL } from 'shared/constants';
 
 function countStatusesByType(modules: KymaResourceStatusModuleType[]) {
   const counts = { ready: 0, error: 0, warning: 0, processing: 0, other: 0 };
@@ -28,7 +29,11 @@ export default function ClusterModulesCard() {
   const { t } = useTranslation();
   const { installedCommunityModules, installedCommunityModulesLoading } =
     useContext(CommunityModuleContext);
-  const { modules, error, loading: loadingModules } = useKymaModulesQuery();
+  const {
+    modules,
+    error,
+    loading: loadingModules,
+  } = useKymaModulesQuery(CLUSTER_OVERVIEW_POLLING_INTERVAL);
   const { clusterUrl } = useUrl();
   const navigate = useNavigate();
 
