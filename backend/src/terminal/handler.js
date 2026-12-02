@@ -48,8 +48,7 @@ const handleUpgrade = (webSocketServer) => {
     const targetURL = URL.parse(parsedHeaders?.clusterURL || '');
     if (
       !targetURL ||
-      targetURL.protocol !== 'https:' ||
-      targetURL.protocol !== 'http:'
+      (targetURL.protocol !== 'https:' && targetURL.protocol !== 'http:')
     ) {
       socket.end(
         'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
