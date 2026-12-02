@@ -474,7 +474,7 @@ describe('DataSourcesContextProvider', () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('fetches again on refetchDataSource and updates every extension that reads the URL', async () => {
+    it('fetches right away on refetchDataSource and updates every extension that reads the URL', async () => {
       mockFetch.mockResolvedValue(jsonResponse(itemsNamed('before')));
       const first = await renderProvider({ pods: baseDataSource });
       const second = await renderProvider({ podList: baseDataSource });
@@ -482,8 +482,8 @@ describe('DataSourcesContextProvider', () => {
       await request(second.ctx, 'podList');
 
       mockFetch.mockResolvedValue(jsonResponse(itemsNamed('after')));
-      act(() => first.ctx().refetchDataSource('pods'));
-      await request(first.ctx, 'pods');
+      // no extension reads the source again, as after a delete
+      await act(async () => first.ctx().refetchDataSource('pods'));
 
       expect(mockFetch).toHaveBeenCalledTimes(2);
       expect(first.ctx().store.pods.data.items).toEqual([{ name: 'after' }]);

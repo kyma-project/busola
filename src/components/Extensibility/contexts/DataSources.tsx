@@ -17,7 +17,7 @@ import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { useObjectState } from 'shared/useObjectState';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
 import { clusterAtom } from 'state/clusterAtom';
-import { subscribeToRequest } from './sharedDataSourceRequests';
+import { refreshRequest, subscribeToRequest } from './sharedDataSourceRequests';
 
 export interface Resource {
   metadata: {
@@ -223,12 +223,12 @@ export const DataSourcesContextProvider: FC<Props> = ({
     [dataSources],
   );
 
-  // force an out-of-band refetch of a single source (e.g. right after a delete,
-  // so the list drops the row instead of waiting for the next poll tick)
-  const refetchDataSource = useCallback(
-    (dataSourceName: string) => setRefetchSource(dataSourceName),
-    [],
-  );
+  // fetch a source again right away (e.g. after a delete, so the list drops the
+  // row instead of waiting for the next poll); every reader of its URL updates
+  const refetchDataSource = useCallback((dataSourceName: string) => {
+    const current = subscriptions.current[dataSourceName];
+    if (current) refreshRequest(current.key);
+  }, []);
 
   const requestRelatedResource = (resource: any, dataSourceName: string) => {
     const dataSource = dataSources[dataSourceName];
