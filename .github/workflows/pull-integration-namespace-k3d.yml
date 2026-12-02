@@ -32,9 +32,6 @@ jobs:
     timeout-minutes: 60
     if: github.event.pull_request.draft == false
     steps:
-      - uses: gardenlinux/workflow-telemetry-action@9742ad16c70308bc8fa5f850d6ee6b22f2cce076 # v2
-        with:
-          comment_on_pr: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
@@ -42,15 +39,8 @@ jobs:
         if: inputs.trigger_env != 'release-trigger'
         uses: ./.github/actions/merge
       - name: Create Single Cluster
-        uses: AbsaOSS/k3d-action@4e8b3239042be1dc0aed6c5eb80c13b18200fc79 #v2.4.0
-        with:
-          cluster-name: 'k3dCluster'
-          k3d-version: v5.8.3
-          args: >-
-            --agents 1
-            --port 80:80@loadbalancer
-            --port 443:443@loadbalancer
-            --wait
+        shell: bash
+        run: bash .github/scripts/provision_k3d_for_tests.sh
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         name: Setup node
         with:

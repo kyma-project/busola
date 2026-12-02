@@ -129,7 +129,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^4.1.8",
     "concurrently": "^7.6.0",
-    "cypress": "^15.21.1",
+    "cypress": "^15.21.2",
     "eslint": "^9.38.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",

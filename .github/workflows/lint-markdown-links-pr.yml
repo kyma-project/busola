@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: gaurav-nelson/github-action-markdown-link-check@d53a906aa6b22b8979d33bc86170567e619495ec
+      - uses: step-security/github-action-markdown-link-check@0dd51a3ded30f612ff77b33988b04b84f54902eb # v1.0.19
         with:
           use-quiet-mode: 'yes'
           use-verbose-mode: 'yes'
