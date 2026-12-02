@@ -1,0 +1,134 @@
+# Dex IdP for OIDC e2e tests — SKELETON (spike #5227)
+#
+# Static-password connector: no external user directory. Two users:
+#   admin@example.com  -> group "busola-admins"  (gets RBAC in rbac.yaml)
+#   noauth@example.com -> group "busola-none"    (negative/403 case)
+#
+# Bcrypt hashes below are PLACEHOLDERS. Generate real ones, e.g.:
+#   htpasswd -bnBC 10 "" 'password' | tr -d ':\n' | sed 's/$2y/$2a/'
+#
+# Issuer URL must match what the apiserver (oidc-issuer-url) AND the browser
+# (SSO_LOGIN.config.issuerUrl) use. Here: https://localhost/dex
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dex
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dex-config
+  namespace: dex
+data:
+  config.yaml: |
+    issuer: https://localhost/dex
+    storage:
+      type: memory
+    web:
+      https: 0.0.0.0:5556
+      tlsCert: /etc/dex/tls/tls.crt
+      tlsKey: /etc/dex/tls/tls.key
+    oauth2:
+      skipApprovalScreen: true
+    staticClients:
+      - id: busola
+        name: Busola
+        public: true
+        # redirect_uri is window.location.origin in ssoDataAtom.tsx
+        redirectURIs:
+          - https://localhost
+          - http://localhost:8080
+    enablePasswordDB: true
+    staticPasswords:
+      - email: admin@example.com
+        # TODO: replace with a real bcrypt hash
+        hash: "$2a$10$PLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERplaceholder"
+        username: admin
+        userID: "1"
+      - email: noauth@example.com
+        # TODO: replace with a real bcrypt hash
+        hash: "$2a$10$PLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERplaceholder"
+        username: noauth
+        userID: "2"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dex
+  namespace: dex
+  labels:
+    app: dex
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dex
+  template:
+    metadata:
+      labels:
+        app: dex
+    spec:
+      containers:
+        - name: dex
+          image: ghcr.io/dexidp/dex:v2.44.0 # TODO: pin to a verified digest
+          command: ['/usr/local/bin/dex', 'serve', '/etc/dex/cfg/config.yaml']
+          ports:
+            - name: https
+              containerPort: 5556
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dex/cfg
+            - name: tls
+              mountPath: /etc/dex/tls
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /dex/.well-known/openid-configuration
+              port: 5556
+              scheme: HTTPS
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: dex-config
+        - name: tls
+          secret:
+            # TODO: create this secret with a cert whose CA the apiserver trusts
+            # (see create-k3d-oidc.sh / oidc-ca-file). SAN must cover the issuer host.
+            secretName: dex-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dex
+  namespace: dex
+spec:
+  selector:
+    app: dex
+  ports:
+    - name: https
+      port: 5556
+      targetPort: 5556
+---
+# Ingress to expose Dex at https://localhost/dex via the k3d loadbalancer.
+# TODO: adjust to the ingress controller available in the test cluster (Traefik
+# ships with k3s by default).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dex
+  namespace: dex
+spec:
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - path: /dex
+            pathType: Prefix
+            backend:
+              service:
+                name: dex
+                port:
+                  number: 5556

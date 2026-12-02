@@ -1,0 +1,47 @@
+# Busola SSO config + OIDC kubeconfig for e2e tests — SKELETON (spike #5227)
+#
+# Two parts:
+#   1. A Busola config fragment enabling the SSO_LOGIN feature. How this is fed
+#      to Busola depends on the deployment (backend config ConfigMap or an
+#      environments/<ENV>/config.yaml). Mirror the shape in
+#      src/state/ssoDataAtom.tsx (issuerUrl, clientId, scope).
+#   2. An OIDC kubeconfig served via the kubeconfigID flow, whose user uses the
+#      exec/oidc token path so the id_token obtained in the browser is the
+#      Bearer token sent to the apiserver.
+#
+# --- 1. Busola feature config fragment ---------------------------------------
+config:
+  features:
+    SSO_LOGIN:
+      isEnabled: true
+      config:
+        issuerUrl: https://localhost/dex
+        clientId: busola
+        # ssoDataAtom.tsx defaults scope to "openid"; request email+groups so the
+        # apiserver can map identity to the RBAC subjects in rbac.yaml.
+        scope: 'openid email groups'
+    KUBECONFIG_ID:
+      isEnabled: true
+      config:
+        kubeconfigUrl: /kubeconfig
+---
+# --- 2. OIDC kubeconfig (served at /kubeconfig/<id>) --------------------------
+# TODO: the apiserver server URL must be reachable from the Busola backend
+# inside the test environment. The token is injected by Busola's SSO flow at
+# runtime; this file documents the cluster/context wiring.
+apiVersion: v1
+kind: Config
+current-context: oidc-k3d
+clusters:
+  - name: oidc-k3d
+    cluster:
+      server: https://kubernetes.default.svc # TODO: real apiserver address for the test env
+      insecure-skip-tls-verify: true # TODO: prefer certificate-authority-data in CI
+contexts:
+  - name: oidc-k3d
+    context:
+      cluster: oidc-k3d
+      user: oidc-user
+users:
+  - name: oidc-user
+    user: {} # token supplied at runtime by Busola's SSO (id_token as Bearer)
