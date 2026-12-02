@@ -5,9 +5,9 @@ import config from '../src/config/config.js';
 import { resolveOrBlockPrivateIpAddress } from './network-utils.js';
 import {
   PrivateIPUsedError,
+  RequestTimeoutError,
   ResponseTooLargeError,
   TooManyRedirectsError,
-  RequestTimeoutError,
   UnsupportedProtocolError,
 } from './http-errors.js';
 import { validateHost } from './validators.js';
