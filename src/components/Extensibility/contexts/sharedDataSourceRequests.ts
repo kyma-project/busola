@@ -30,6 +30,12 @@ function reload(request: SharedRequest) {
   request.listeners.forEach((listener) => listener(latest));
 }
 
+// Fetches the URL again right away and hands the response to every listener.
+export function refreshRequest(key: string) {
+  const request = requests.get(key);
+  if (request) reload(request);
+}
+
 // Returns the latest response for the URL and calls the listener with every
 // later one. `fresh` requests a new response for all listeners of the URL.
 export function subscribeToRequest(
