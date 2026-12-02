@@ -12,12 +12,6 @@ import {
 } from './http-errors.js';
 import { validateHost } from './validators.js';
 
-export {
-  ResponseTooLargeError,
-  TooManyRedirectsError,
-  RequestTimeoutError,
-  UnsupportedProtocolError,
-} from './http-errors.js';
 export { validateHttps } from './validators.js';
 
 const DEFAULT_MAX_REDIRECTS = 5;
@@ -31,9 +25,6 @@ function runValidators(url, validators) {
     const result = validate(new URL(url.href));
     if (result && typeof result.then === 'function') {
       throw new TypeError('Async validators are not supported');
-    }
-    if (result === false) {
-      throw new PrivateIPUsedError(`Request to ${url.href} was rejected`);
     }
   }
 }
@@ -147,7 +138,6 @@ export default async function request(
           signal: controller.signal,
           validators: effectiveValidators,
           maxResponseBytes,
-          allowPrivateIps,
           lookup: effectiveLookup,
         });
       } catch (error) {
