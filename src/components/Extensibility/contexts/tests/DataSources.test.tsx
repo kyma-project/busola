@@ -7,6 +7,7 @@ import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
 import { jsonataWrapper } from '../../helpers/jsonataWrapper';
+import { mockPageVisibility } from 'testing/pageVisibility';
 import {
   DataSourcesContext,
   DataSourcesContextProvider,
@@ -316,6 +317,25 @@ describe('DataSourcesContextProvider', () => {
       const result = ctx().requestRelatedResource(res, 'ds');
       expect(result).toMatchObject({ items: expect.any(Array) });
       expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('polling', () => {
+    it('does not refetch while the tab is hidden', async () => {
+      vi.useFakeTimers();
+      const setVisibility = mockPageVisibility();
+      await renderAndRequest({ ds: baseDataSource }, 'ds');
+      mockFetch.mockClear();
+
+      setVisibility('hidden');
+      await act(() => vi.advanceTimersByTimeAsync(30000));
+      expect(mockFetch).not.toHaveBeenCalled();
+
+      setVisibility('visible');
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+      vi.restoreAllMocks();
     });
   });
 
