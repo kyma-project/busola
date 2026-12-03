@@ -60,6 +60,7 @@ const handleUpgrade = (webSocketServer) => {
       config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
 
     const hostname = targetURL.hostname;
+    // remove [,] in ipv6 URL format: https://datatracker.ietf.org/doc/html/rfc2732#section-2
     const host =
       hostname.startsWith('[') && hostname.endsWith(']')
         ? hostname.slice(1, -1)
