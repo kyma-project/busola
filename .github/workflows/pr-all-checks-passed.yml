@@ -21,3 +21,4 @@ jobs:
           poll: 'true'
           retries: '40'
           polling_interval: '2' # minutes between polls
+          delay: '0' # minutes to wait before first poll
