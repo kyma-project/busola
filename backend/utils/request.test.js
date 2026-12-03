@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
 import { once } from 'node:events';
-import request, { TooManyRedirectsError } from './request.js';
-import { PrivateIPUsedError } from './http-errors.js';
+import request from './request.js';
+import { PrivateIPUsedError, TooManyRedirectsError } from './http-errors.js';
 
 // use custom lookup function to control how requests works.
 vi.mock('../src/config/config.js', () => ({
