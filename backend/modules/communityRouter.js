@@ -2,12 +2,13 @@ import express from 'express';
 import cors from 'cors';
 import jsyaml from 'js-yaml';
 import config from '../src/config/config.js';
-import request, { UnsupportedProtocolError } from '../utils/request.js';
+import request from '../utils/request.js';
 import { validateGithub } from '../utils/validators.js';
 import {
   PrivateIPUsedError,
   RequestTimeoutError,
   ResponseTooLargeError,
+  UnsupportedProtocolError,
 } from '../utils/http-errors.js';
 
 const router = express.Router();
