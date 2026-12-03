@@ -16,6 +16,8 @@ import { jsonataWrapper } from '../helpers/jsonataWrapper';
 import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { useObjectState } from 'shared/useObjectState';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
+import { clusterAtom } from 'state/clusterAtom';
+import { refreshRequest, subscribeToRequest } from './sharedDataSourceRequests';
 
 export interface Resource {
   metadata: {
@@ -57,8 +59,11 @@ export interface DataSources {
   [key: string]: DataSource;
 }
 
-export interface DataSourcesDict {
-  [key: string]: any;
+interface Subscription {
+  key: string;
+  rootName?: string;
+  filter?: string;
+  unsubscribe: () => void;
 }
 
 export interface DataSourcesContextType {
@@ -86,10 +91,9 @@ export const DataSourcesContextProvider: FC<Props> = ({
   // store
   const [store, updateStore] = useObjectState<Store>();
   // safer than useState for concurrency - we don't want to duplicate the requests
-  const dataSourcesDict = useRef<DataSourcesDict>({});
-  // refetch intervals
-  const intervals = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const subscriptions = useRef<Record<string, Subscription>>({});
   const fallbackNamespace = useAtomValue(activeNamespaceIdAtom);
+  const clusterName = useAtomValue(clusterAtom)?.name;
   const stateConditions = useAtomValue(resourcesConditionsAtom);
   const [refetchSource, setRefetchSource] = useState('');
 
@@ -97,9 +101,13 @@ export const DataSourcesContextProvider: FC<Props> = ({
     return conditionsArr.find((item) => storeArr.includes(item));
   };
 
-  // clear timeouts on component unmount
-
-  useEffect(() => () => intervals.current.forEach(clearInterval), []);
+  useEffect(
+    () => () => {
+      Object.values(subscriptions.current).forEach((s) => s.unsubscribe());
+      subscriptions.current = {};
+    },
+    [],
+  );
   useEffect(
     () => () => {
       if (stateConditions && store) {
@@ -157,17 +165,16 @@ export const DataSourcesContextProvider: FC<Props> = ({
     return url;
   };
 
-  const fetchResource = async (
+  const applyResponse = async (
+    response: Promise<any>,
     dataSource: DataSource,
     dataSourceName: string,
     resource: Resource,
   ) => {
     try {
       const { filter } = dataSource;
-
-      const relativeUrl = buildUrl(dataSource, resource);
-      const response = await fetch({ relativeUrl });
-      let data = await response?.json();
+      // shared with other data sources that read the same URL, so never changed
+      let data = await response;
 
       if (filter) {
         const expression = jsonataWrapper(filter);
@@ -181,7 +188,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
               filteredItems.push(item);
             }
           }
-          data.items = filteredItems;
+          data = { ...data, items: filteredItems };
         } else {
           expression.assign('item', data);
           if (!(await expression.evaluate({}))) {
@@ -191,7 +198,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
       }
 
       if (data && !data.namespace) {
-        data.namespace = dataSource.resource.namespace;
+        data = { ...data, namespace: dataSource.resource.namespace };
       }
       updateStore(dataSourceName, {
         loading: false,
@@ -216,44 +223,66 @@ export const DataSourcesContextProvider: FC<Props> = ({
     [dataSources],
   );
 
-  // force an out-of-band refetch of a single source (e.g. right after a delete,
-  // so the list drops the row instead of waiting for the next poll tick)
-  const refetchDataSource = useCallback(
-    (dataSourceName: string) => setRefetchSource(dataSourceName),
-    [],
-  );
+  // fetch a source again right away (e.g. after a delete, so the list drops the
+  // row instead of waiting for the next poll); every reader of its URL updates
+  const refetchDataSource = useCallback((dataSourceName: string) => {
+    const current = subscriptions.current[dataSourceName];
+    if (current) refreshRequest(current.key);
+  }, []);
 
   const requestRelatedResource = (resource: any, dataSourceName: string) => {
     const dataSource = dataSources[dataSourceName];
+    let url = '';
+    let urlError: unknown;
+    try {
+      url = buildUrl(dataSource, resource);
+    } catch (e) {
+      urlError = e;
+    }
+    const key = urlError
+      ? `invalid:${dataSourceName}`
+      : `${clusterName}:${url}`;
+    const current = subscriptions.current[dataSourceName];
+    const refetch = refetchSource === dataSourceName;
 
     if (
-      refetchSource === dataSourceName ||
-      !dataSourcesDict.current[dataSourceName] ||
-      dataSourcesDict.current[dataSourceName].rootName !==
-        resource?.metadata?.name ||
-      dataSourcesDict.current[dataSourceName]?.filter !== dataSource?.filter
+      refetch ||
+      !current ||
+      current.key !== key ||
+      current.rootName !== resource?.metadata?.name ||
+      current.filter !== dataSource?.filter
     ) {
-      // mark dataSource as fetched
-      dataSourcesDict.current[dataSourceName] = {
+      const { response, unsubscribe } = urlError
+        ? { response: Promise.reject(urlError), unsubscribe: () => {} }
+        : subscribeToRequest(
+            key,
+            url,
+            fetch,
+            (latest) =>
+              applyResponse(latest, dataSource, dataSourceName, resource),
+            refetch,
+          );
+      // after subscribing, so a URL that stays the same isn't stopped and fetched again
+      current?.unsubscribe();
+      subscriptions.current[dataSourceName] = {
+        key,
         rootName: resource?.metadata?.name,
         filter: dataSource?.filter,
+        unsubscribe,
       };
 
-      const firstFetch = fetchResource(dataSource, dataSourceName, resource);
+      const firstFetch = applyResponse(
+        response,
+        dataSource,
+        dataSourceName,
+        resource,
+      );
       updateStore(dataSourceName, {
         loading: true,
         data: { loading: true },
         firstFetch,
       });
 
-      const REFETCH_INTERVAL = 6000;
-      intervals.current.forEach(clearInterval);
-      intervals.current.push(
-        setInterval(
-          () => fetchResource(dataSource, dataSourceName, resource),
-          REFETCH_INTERVAL,
-        ),
-      );
       if (refetchSource) {
         setRefetchSource('reFetched');
       }
