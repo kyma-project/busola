@@ -1,0 +1,74 @@
+# Busola config + OIDC kubeconfig for e2e tests — PoC (spike #5227)
+#
+# This fixture models the MULTI-METHOD coexistence in which the silent
+# redirect-loop bugs appear: SSO_LOGIN, a cluster OIDC login, AND the backend
+# JWT_CHECK_CONFIG are all active at once, all trusting the same Dex issuer.
+#
+# Three parts:
+#   1. A Busola config fragment: SSO_LOGIN + KUBECONFIG_ID + JWT_CHECK_CONFIG.
+#      How this is fed to Busola depends on the deployment (backend config
+#      ConfigMap or environments/<ENV>/config.yaml). Feature shapes mirror:
+#        - SSO_LOGIN:        src/state/ssoDataAtom.tsx (issuerUrl, clientId, scope)
+#        - JWT_CHECK_CONFIG: backend/jwtCheck.js        (issuer, jwksUri, clientId)
+#   2. An OIDC kubeconfig served via the kubeconfigID flow, whose user uses the
+#      exec/oidc token path (src/components/Clusters/components/oidc-params.ts).
+#
+# --- 1. Busola feature config fragment ---------------------------------------
+config:
+  features:
+    SSO_LOGIN:
+      isEnabled: true
+      config:
+        issuerUrl: https://localhost/dex
+        clientId: busola
+        # ssoDataAtom.tsx defaults scope to "openid"; request email+groups so the
+        # apiserver can map identity to the RBAC subjects in rbac.yaml.
+        scope: 'openid email groups'
+    KUBECONFIG_ID:
+      isEnabled: true
+      config:
+        kubeconfigUrl: /kubeconfig
+    # Backend validation on /backend. clientId MUST match the audience of the
+    # token that reaches the backend (the cluster OIDC id_token below). Because
+    # SSO and cluster share client "busola", audiences match and validation
+    # passes. A DIFFERENT clientId here would 401 every /backend call -> reauth
+    # -> redirect loop: that is the mismatched-audience hazard from SPIKE.
+    JWT_CHECK_CONFIG:
+      isEnabled: true
+      config:
+        issuer: https://localhost/dex
+        jwksUri: https://localhost/dex/keys
+        clientId: busola
+---
+# --- 2. OIDC kubeconfig (served at /kubeconfig/<id>, id "oidc") ---------------
+# The id_token obtained in the browser is sent as the Bearer token to the
+# apiserver. The exec block uses the oidc-login args oidc-params.ts recognises.
+apiVersion: v1
+kind: Config
+current-context: oidc-k3d
+clusters:
+  - name: oidc-k3d
+    cluster:
+      # TODO: real apiserver address reachable from the Busola backend in the
+      # test env. For k3d this is the server node's advertised API endpoint.
+      server: https://kubernetes.default.svc
+      insecure-skip-tls-verify: true # TODO: replace with certificate-authority-data in CI
+contexts:
+  - name: oidc-k3d
+    context:
+      cluster: oidc-k3d
+      user: oidc-user
+users:
+  - name: oidc-user
+    user:
+      exec:
+        apiVersion: client.authentication.k8s.io/v1beta1
+        command: kubectl
+        args:
+          - oidc-login
+          - get-token
+          - --oidc-issuer-url=https://localhost/dex
+          - --oidc-client-id=busola
+          - --oidc-extra-scope=email
+          - --oidc-extra-scope=groups
+          - --grant-type=auto
