@@ -21,6 +21,8 @@ import { Button } from '@ui5/webcomponents-react';
 import { PodExecDialog } from 'resources/Pods/PodExecDialog';
 import { useSetAtom } from 'jotai';
 import { showTerminalAtom } from 'state/showTerminalAtom';
+import { useFeature } from 'hooks/useFeature';
+import { configFeaturesNames } from 'state/types';
 
 type PodDetailsProps = {
   resourceName: string;
@@ -46,6 +48,9 @@ export function PodDetails({
   const { namespaceUrl } = useUrl();
   const [execDialogOpen, setExecDialogOpen] = useState(false);
   const setShowTerminalState = useSetAtom(showTerminalAtom);
+  const { isEnabled: isTerminalEnabled } = useFeature(
+    configFeaturesNames.TERMINAL,
+  );
 
   const Events = () => (
     <EventsList
@@ -178,20 +183,21 @@ export function PodDetails({
   return (
     <ResourceDetails
       headerActions={
-        <Button
-          icon="command-line-interfaces"
-          onClick={() => setExecDialogOpen(true)}
-        >
-          {t('terminal.exec.open')}
-        </Button>
+        isTerminalEnabled && (
+          <Button
+            icon="command-line-interfaces"
+            onClick={() => setExecDialogOpen(true)}
+          >
+            {t('terminal.exec.open')}
+          </Button>
+        )
       }
       customComponents={[
         VolumesList,
         Containers,
         InitContainers,
         Events,
-        ExecIntoPod,
-      ]}
+      ].concat(isTerminalEnabled ? [ExecIntoPod] : [])}
       customColumns={customColumns}
       description={ResourceDescription}
       createResourceForm={PodCreate}

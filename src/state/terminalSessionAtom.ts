@@ -20,6 +20,7 @@ export type TerminalSessionState = {
   podName: string;
   errorMessage?: string | null;
   command: string;
+  args?: string[];
   namespace: string;
   container: string;
   connectionType: ConnectionType;
@@ -31,6 +32,7 @@ export const terminalSessionAtom = atom<TerminalSessionState>({
   podName: '',
   errorMessage: null,
   command: 'bash',
+  args: [],
   container: '',
   namespace: '',
   connectionType: ConnectionType.Attach,

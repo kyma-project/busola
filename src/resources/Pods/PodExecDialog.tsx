@@ -14,6 +14,8 @@ import { useState } from 'react';
 import { useSetAtom } from 'jotai';
 import { ConnectionType, terminalSessionAtom } from 'state/terminalSessionAtom';
 import InputType from '@ui5/webcomponents/dist/types/InputType.js';
+import { useEventListener } from 'hooks/useEventListener';
+import { parseUserInputIntCommandLib } from 'components/App/BusolaTerminal/helpers';
 
 export type PodExecDialogProps = {
   open: boolean;
@@ -41,6 +43,17 @@ export function PodExecDialog({
   const podName = podResource.metadata.name;
   const namespace = podResource.metadata.namespace;
 
+  useEventListener(
+    'keydown',
+    (e: Event) => {
+      if ((e as KeyboardEvent).key === 'Escape') {
+        close();
+        e.stopPropagation();
+      }
+    },
+    [],
+    { capture: true }, // capture to not propagate further
+  );
   return (
     <Dialog
       headerText={t('terminal.exec.title')}
@@ -49,13 +62,15 @@ export function PodExecDialog({
         <Bar design="Footer">
           <Button
             onClick={() => {
+              const { cmd, args } = parseUserInputIntCommandLib(command);
               setTerminalSession({
                 status: 'attach',
                 abortController: null,
                 deprovisionPod: async () => {},
                 podName: podName,
                 container: container,
-                command,
+                command: cmd,
+                args: args,
                 namespace: namespace,
                 connectionType: ConnectionType.Exec,
               });
