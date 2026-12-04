@@ -53,13 +53,13 @@ data:
     enablePasswordDB: true
     staticPasswords:
       - email: admin@example.com
-        # TODO: replace with a real bcrypt hash of the test password
-        hash: "$2a$10$PLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERplaceholder"
+        # bcrypt hash of 'password' (test only — regenerate for real use)
+        hash: "$2a$10$XhdDp.UPk/IM/B/pCds24Oz46NCqnRtdPCSpcsIFglIV.hCRgK/BO"
         username: admin
         userID: "1"
       - email: noauth@example.com
-        # TODO: replace with a real bcrypt hash of the test password
-        hash: "$2a$10$PLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERplaceholder"
+        # bcrypt hash of 'password' (test only — regenerate for real use)
+        hash: "$2a$10$XhdDp.UPk/IM/B/pCds24Oz46NCqnRtdPCSpcsIFglIV.hCRgK/BO"
         username: noauth
         userID: "2"
 ---

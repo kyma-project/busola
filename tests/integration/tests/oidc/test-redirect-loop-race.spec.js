@@ -9,7 +9,7 @@
 // The happy path alone does NOT reproduce these — they are about coexistence
 // and timing. Each scenario FORCES its condition deterministically rather than
 // hoping to hit a race window (a race test that passes by luck is worse than no
-// test). See fixtures/oidc/SPIKE-5227.md.
+// test).
 //
 // e2e-ability note (be honest about what a browser test can reliably do):
 //   - SSO->cluster handoff ............. cleanly e2e-able.          [enabled]

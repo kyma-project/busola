@@ -32,7 +32,7 @@ config:
     # token that reaches the backend (the cluster OIDC id_token below). Because
     # SSO and cluster share client "busola", audiences match and validation
     # passes. A DIFFERENT clientId here would 401 every /backend call -> reauth
-    # -> redirect loop: that is the mismatched-audience hazard from SPIKE-5227.md.
+    # -> redirect loop: that is the mismatched-audience hazard from SPIKE.
     JWT_CHECK_CONFIG:
       isEnabled: true
       config:

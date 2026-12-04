@@ -4,17 +4,10 @@ Proof-of-concept infrastructure for end-to-end testing Busola's SSO / OIDC login
 flow against a self-hosted **Dex** IdP in **k3d**, with an OIDC-configured
 kube-apiserver.
 
-> **Status: review-ready PoC, not yet verified green.** These files extend the
-> spike #5227 skeleton to model **multi-method coexistence** (SSO_LOGIN +
-> cluster OIDC + JWT_CHECK_CONFIG) — the configuration in which the silent
-> redirect-loop bugs appear. They are NOT wired into any default test run. See
-> [`SPIKE-5227.md`](./SPIKE-5227.md) for the recommendation and rationale.
-
 ## Files
 
 | File                     | Purpose                                                                     |
 | ------------------------ | --------------------------------------------------------------------------- |
-| `SPIKE-5227.md`          | The spike recommendation: the real problem, approach, scenarios, risks.     |
 | `dex.yaml`               | Dex IdP: Deployment + Service + Ingress + ConfigMap, static-password users. |
 | `rbac.yaml`              | ClusterRoleBindings mapping the OIDC identity/group to cluster view rights. |
 | `busola-sso-config.yaml` | Busola config: SSO_LOGIN **+** cluster OIDC kubeconfig **+** JWT_CHECK.     |
@@ -44,9 +37,6 @@ curl -sk https://localhost/dex/.well-known/openid-configuration   # discovery li
 kubectl --token="<id_token>" auth can-i list pods     # expect: yes (RBAC "view")
 ```
 
-If that round-trip works, the whole approach is validated and the estimate in
-`SPIKE-5227.md` is firm.
-
 ## Full local flow (once de-risked)
 
 ```bash
@@ -64,7 +54,7 @@ cd ../../..        # tests/integration
 npm run test:oidc
 ```
 
-## Key decisions (see SPIKE-5227.md for rationale)
+## Key decisions (see SPIKE for rationale)
 
 - Dex static-password connector → hermetic CI, no external directory.
 - One issuer URL (`https://localhost/dex`) shared by apiserver (`oidc-issuer-url`),
