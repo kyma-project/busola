@@ -212,4 +212,6 @@ jobs:
     uses: kyma-project/compliancy/.github/workflows/notify-release-report.yml@main
     with:
       release_version: ${{ github.event.inputs.name }}
-    secrets: inherit
+    secrets:
+      COMPLIANCY_APP_ID_GITHUB_COM: ${{ secrets.COMPLIANCY_APP_ID_GITHUB_COM }}
+      COMPLIANCY_APP_PRIVATE_KEY_GITHUB_COM: ${{ secrets.COMPLIANCY_APP_PRIVATE_KEY_GITHUB_COM }}
