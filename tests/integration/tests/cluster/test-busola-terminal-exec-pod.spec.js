@@ -80,7 +80,7 @@ context('Test Busola Terminal exec into Pod', () => {
     });
   });
 
-  it('Check if exec is properly works', () => {
+  it('Check if exec works properly', () => {
     cy.stubTerminalWebSocket(
       '/ws/api/v1/namespaces/terminal-test/pods/nginx-terminal/exec',
     );

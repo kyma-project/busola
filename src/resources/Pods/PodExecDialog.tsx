@@ -21,7 +21,7 @@ export type PodExecDialogProps = {
   open: boolean;
   close: () => void;
   launchTerminal: () => void;
-  podResource: Record<any, any>;
+  podResource: Record<string, any>;
 };
 
 const DEFAULT_COMMAND = 'sh';
