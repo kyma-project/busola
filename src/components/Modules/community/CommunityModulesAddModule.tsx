@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { SetStateAction, useAtom, useSetAtom } from 'jotai';
+import { SetStateAction, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useFeature } from 'hooks/useFeature';
 import { columnLayoutAtom } from 'state/columnLayoutAtom';
 import { ResourceForm } from 'shared/ResourceForm';
@@ -41,7 +41,6 @@ import {
 } from 'components/Modules/community/providers/CommunitModulesInstalationProvider';
 import { State } from 'components/Modules/community/components/uploadStateAtom';
 import { MutationFn, useUpdate } from 'shared/hooks/BackendAPI/useMutation';
-import { useAtomValue } from 'jotai/index';
 import { allNodesAtomSync } from 'state/navigation/allNodesAtom';
 import {
   CallbackFn,
