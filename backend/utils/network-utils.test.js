@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import dns from 'dns/promises';
 import {
-  PrivateIPUsedError,
   isPrivateIp,
   resolveOrBlockPrivateIpAddress,
 } from './network-utils.js';
 import { request } from 'node:http';
+import { PrivateIPUsedError } from './http-errors.js';
 
 const internetIPAddress = [{ address: '20.11.11.11', family: 4 }];
 const localIpAddress = [{ address: '127.0.0.1', family: 4 }];
