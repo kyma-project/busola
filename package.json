@@ -81,7 +81,7 @@
     "i18next-http-backend": "^4.0.4",
     "immutable": "^5.1.9",
     "jotai": "^3.1.0",
-    "jotai-effect": "^2.3.1",
+    "jotai-effect": "^2.4.3",
     "js-tiktoken": "^1.0.20",
     "js-yaml": "^4.3.2",
     "jsonata": "^2.2.1",
