@@ -58,7 +58,7 @@ describe('parseUserInputIntoCommand', () => {
     },
   ];
 
-  it.each(cases)('$description', ({ description, input, expected }) => {
+  it.each(cases)('$description', ({ input, expected }) => {
     expect(parseUserInputIntCommandLib(input)).toEqual(expected);
   });
 });
