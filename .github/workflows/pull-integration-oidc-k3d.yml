@@ -1,0 +1,81 @@
+# PR Integration OIDC/SSO Tests — PoC (spike #5227)
+#
+# Mirrors pull-integration-cluster-k3d.yml but creates a k3d cluster whose
+# apiserver trusts a self-hosted Dex IdP, deploys Dex + RBAC, and runs the
+# dedicated OIDC suite. Kept SEPARATE so OIDC apiserver flags cannot
+# destabilize the existing cluster suite.
+#
+# Status: PoC. Not referenced by pr-all-checks-passed.yml yet, and left on
+# workflow_dispatch so it never runs automatically. Wire it into the required
+# checks only once the suite is verified green against a live cluster and the
+# insecure-skip-tls-verify placeholder in the kubeconfig is removed.
+name: PR Integration OIDC Tests
+
+on:
+  # TODO: switch to pull_request / merge_group when the suite is verified green.
+  workflow_dispatch:
+
+concurrency:
+  group: pull-integration-oidc-k3d-${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-oidc-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Generate Dex TLS materials
+        shell: bash
+        run: |
+          cd tests/integration/fixtures/oidc
+          ./gen-certs.sh   # -> dex-ca.pem + dex-tls.yaml
+
+      - name: Create k3d cluster with OIDC apiserver
+        shell: bash
+        run: |
+          cd tests/integration/fixtures/oidc
+          CLUSTER_NAME=k3dCluster ./create-k3d-oidc.sh
+
+      - name: Deploy Dex and RBAC
+        shell: bash
+        run: |
+          cd tests/integration/fixtures/oidc
+          kubectl apply -f dex-tls.yaml -f dex.yaml -f rbac.yaml
+          kubectl -n dex rollout status deploy/dex --timeout=120s
+          # Wait for discovery before running specs.
+          until curl -sk https://localhost/dex/.well-known/openid-configuration >/dev/null; do
+            sleep 3
+          done
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        name: Setup node
+        with:
+          node-version: 26
+
+      - name: Setup Busola (with SSO config)
+        shell: bash
+        run: |
+          # TODO: start Busola serving fixtures/oidc/busola-sso-config.yaml
+          # (SSO_LOGIN + KUBECONFIG_ID + JWT_CHECK_CONFIG) analogously to
+          # .github/scripts/setup_local_busola.sh. The SSO config fragment must
+          # reach the frontend config and the JWT_CHECK_CONFIG the backend.
+          .github/scripts/setup_local_busola.sh | tee busola.log
+
+      - name: Run OIDC tests
+        shell: bash
+        run: |
+          export CYPRESS_DOMAIN=http://localhost:3001
+          cd tests/integration
+          npm ci && npm run "test:oidc"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: cypress-${{ github.job }}
+          path: tests/integration/cypress/
+          retention-days: 30

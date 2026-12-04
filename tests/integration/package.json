@@ -16,7 +16,9 @@
     "test:local": "CYPRESS_LOCAL_DEV=true cypress run --browser chrome",
     "run-docker": "docker run --rm -it -e DOCKER_DESKTOP_CLUSTER=true --net=host --pid=host --name kyma-dashboard --env ENVIRONMENT=$ENV europe-docker.pkg.dev/kyma-project/dev/busola:PR-$PR_NUMBER",
     "test:accesibility": "cypress run --spec \"tests/accessibility/*.spec.js\" --browser chrome",
-    "test:accesibility:local": "CYPRESS_LOCAL_DEV=true cypress run --spec \"tests/accessibility/*.spec.js\" --browser chrome"
+    "test:accesibility:local": "CYPRESS_LOCAL_DEV=true cypress run --spec \"tests/accessibility/*.spec.js\" --browser chrome",
+    "test:oidc": "cypress run --spec \"tests/oidc/*.spec.js\" --browser chrome",
+    "test:oidc:local": "CYPRESS_LOCAL_DEV=true cypress run --spec \"tests/oidc/*.spec.js\" --browser chrome"
   },
   "devDependencies": {
     "@continuum/continuum-javascript-professional": "file:./lib/continuum-continuum-javascript-professional-6.1.0.tgz",

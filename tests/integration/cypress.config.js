@@ -115,6 +115,10 @@ module.exports = defineConfig({
       'tests/companion/test-companion-suggestions.spec.js',
       'tests/companion/test-companion-ui.spec.js',
       'tests/companion/test-companion-feedback-dialog.spec.js',
+      // OIDC / SSO e2e — PoC (spike #5227). Run via `npm run test:oidc`; not
+      // part of the default cluster/namespace suites.
+      'tests/oidc/test-sso-oidc-login.spec.js',
+      'tests/oidc/test-redirect-loop-race.spec.js',
     ],
     supportFile: 'support/index.js',
   },
