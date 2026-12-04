@@ -1,12 +1,11 @@
 import net from 'net';
 import dns from 'dns/promises';
+import { PrivateIPUsedError } from './http-errors.js';
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 Minutes
 const MAX_CACHE_SIZE = 1000;
 
 const dnsCache = new Map();
-
-export class PrivateIPUsedError extends Error {}
 
 export function isLocalDomain(hostname) {
   const localDomains = ['localhost', '127.0.0.1', '::1'];

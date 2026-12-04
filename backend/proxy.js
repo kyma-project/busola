@@ -3,10 +3,11 @@ import { URL } from 'url';
 import { pipeline } from 'stream/promises';
 import {
   isValidHost,
-  PrivateIPUsedError,
   resolveOrBlockPrivateIpAddress,
 } from './utils/network-utils.js';
+
 import { proxyAgent } from './utils/https-agent.js';
+import { PrivateIPUsedError } from './utils/http-errors.js';
 
 async function proxyHandler(req, res) {
   const targetUrl = req.query.url;
