@@ -34,8 +34,10 @@ export const CommunityModuleContext = createContext<CommunityModuleContextType>(
 
 export function CommunityModuleContextProvider({
   children,
+  pollingInterval,
 }: {
   children: JSX.Element;
+  pollingInterval?: number;
 }) {
   const { moduleTemplatesLoading, communityModuleTemplates } = useContext(
     ModuleTemplatesContext,
@@ -48,6 +50,7 @@ export function CommunityModuleContextProvider({
   } = useGetInstalledNotInstalledModules(
     communityModuleTemplates,
     moduleTemplatesLoading,
+    pollingInterval,
   );
 
   const installedCommunityModules = useMemo(
