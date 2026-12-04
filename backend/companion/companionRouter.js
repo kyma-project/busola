@@ -373,9 +373,13 @@ async function fetchClusterRegion(shootId) {
 async function getClusterRegionStatus(clusterUrl) {
   const shootId = extractShootId(clusterUrl ?? '');
   if (!shootId) return 'not-skr';
-  const region = await fetchClusterRegion(shootId);
-  if (!region || typeof region.isEUAccessOnly !== 'boolean') return 'unknown';
-  return region.isEUAccessOnly ? 'eu-access' : 'ok';
+  try {
+    const region = await fetchClusterRegion(shootId);
+    if (!region || typeof region.isEUAccessOnly !== 'boolean') return 'unknown';
+    return region.isEUAccessOnly ? 'eu-access' : 'ok';
+  } catch {
+    return 'unknown';
+  }
 }
 
 // Blocks the companion only on confirmed EU Access Only clusters — unlike Joule
