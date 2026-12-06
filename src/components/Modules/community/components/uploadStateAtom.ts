@@ -1,4 +1,4 @@
-import { atom } from 'jotai/index';
+import { atom } from 'jotai';
 
 export enum State {
   Downloading = 'Downloading',

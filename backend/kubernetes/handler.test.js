@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import dns from 'dns/promises';
 import https from 'https';
 import { handleK8sRequests } from './handler.js';
-import { PrivateIPUsedError } from '../utils/network-utils.js';
 import config from '../src/config/config.js';
+import { PrivateIPUsedError } from '../utils/http-errors.js';
 
 vi.mock('../src/config/config.js', () => ({
   default: { features: { ALLOW_PRIVATE_IPS: { isEnabled: false } } },

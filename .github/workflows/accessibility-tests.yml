@@ -31,11 +31,27 @@ jobs:
         run: echo "Build approved, environment selected"
 
   run-accessibility-tests:
+    # Security note (CI-04 / issue #5551): this job checks out the PR head and runs
+    # PR-controlled test code (tests/integration/) with ACC_AMP_TOKEN in env.
+    #
+    # Risk assessment — not an active exfiltration risk:
+    # - Fork PRs: the `pull_request` event provides no secrets to fork-originated PRs
+    #   (unlike `pull_request_target`), so external contributors cannot read ACC_AMP_TOKEN.
+    # - Same-repo PRs: write-access collaborators do receive the token, but are already
+    #   trusted. The `approve-run` job above is no protection against them, because a PR
+    #   can edit this workflow and remove it.
+    # - Token sensitivity: ACC_AMP_TOKEN is an API token for the Level Access AMP portal
+    #   (sap.levelaccess.net), used to submit accessibility reports.
+    #
+    # Footgun to avoid: do NOT "fix" this by switching to `pull_request_target` or by
+    # moving `environment: restricted` from `approve-run` onto this job and making
+    # ACC_AMP_TOKEN an environment secret — either change would expose a live token to
+    # untrusted code without additional mitigations.
     runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
     needs: approve-run
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Merge with latest main
@@ -64,7 +80,7 @@ jobs:
         run: |
           IS_PR=$([ "${{ github.event_name }}" == 'pull_request' ] && echo true || echo false)
           k3d kubeconfig get kyma > tests/integration/fixtures/kubeconfig.yaml
-          export CYPRESS_DOMAIN=http://localhost:3001          
+          export CYPRESS_DOMAIN=http://localhost:3001
           cd tests/integration
           npm ci && ACC_AMP_TOKEN=$ACC_AMP_TOKEN IS_PR=$IS_PR npm run "test:accesibility"
       - name: Uploads artifacts
