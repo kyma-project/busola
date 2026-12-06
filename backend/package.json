@@ -26,11 +26,11 @@
     "lodash.merge": "^4.6.2",
     "pino-http": "^11.0.0",
     "uuid": "^14.0.0",
-    "ws": "^8.21.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",
-    "vitest": "^4.1.11",
+    "vitest": "^4.1.12",
     "memfs": "^4.57.6",
     "webpack": "^5.105.4",
     "webpack-cli": "7.0.2",

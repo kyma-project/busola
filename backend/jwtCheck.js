@@ -18,7 +18,8 @@ const jwtCheck = ({ issuer, jwksUri, clientId }) =>
 
 const userRateLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 300,
+  // 2000/min: matches the k8s proxy limiter; covers two Cluster Overview tabs (~730 req/min each) with room for reloads.
+  max: 2000,
   message: 'Too many requests, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
