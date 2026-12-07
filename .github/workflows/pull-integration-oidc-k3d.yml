@@ -7,8 +7,7 @@
 #
 # Status: PoC. Not referenced by pr-all-checks-passed.yml yet, and left on
 # workflow_dispatch so it never runs automatically. Wire it into the required
-# checks only once the suite is verified green against a live cluster and the
-# insecure-skip-tls-verify placeholder in the kubeconfig is removed.
+# checks only once the suite is verified green against a live cluster.
 name: PR Integration OIDC Tests
 
 on:
@@ -33,6 +32,16 @@ jobs:
         run: |
           cd tests/integration/fixtures/oidc
           ./gen-certs.sh   # -> dex-ca.pem + dex-tls.yaml
+
+      - name: Trust Dex CA (system + Chrome)
+        shell: bash
+        run: |
+          # Chrome in Cypress reads the system certificate store on Linux.
+          # Without trusting the Dex CA here, cy.origin() calls to
+          # https://localhost/dex fail TLS verification.
+          sudo cp tests/integration/fixtures/oidc/dex-ca.pem \
+                   /usr/local/share/ca-certificates/dex-oidc-test-ca.crt
+          sudo update-ca-certificates
 
       - name: Create k3d cluster with OIDC apiserver
         shell: bash
@@ -59,11 +68,9 @@ jobs:
       - name: Setup Busola (with SSO config)
         shell: bash
         run: |
-          # TODO: start Busola serving fixtures/oidc/busola-sso-config.yaml
-          # (SSO_LOGIN + KUBECONFIG_ID + JWT_CHECK_CONFIG) analogously to
-          # .github/scripts/setup_local_busola.sh. The SSO config fragment must
-          # reach the frontend config and the JWT_CHECK_CONFIG the backend.
-          .github/scripts/setup_local_busola.sh | tee busola.log
+          # Injects SSO_LOGIN + JWT_CHECK_CONFIG, generates OIDC kubeconfigs
+          # from the live k3d cluster, then calls setup_local_busola.sh.
+          .github/scripts/setup_local_busola_oidc.sh | tee busola.log
 
       - name: Run OIDC tests
         shell: bash
@@ -72,10 +79,18 @@ jobs:
           cd tests/integration
           npm ci && npm run "test:oidc"
 
-      - name: Upload artifacts
+      - name: Upload Cypress artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: cypress-${{ github.job }}
           path: tests/integration/cypress/
+          retention-days: 30
+
+      - name: Upload Busola logs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: busola-logs-${{ github.job }}
+          path: busola.log
           retention-days: 30

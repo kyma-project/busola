@@ -1,1 +1,12 @@
-{}
+config:
+  features:
+    SSO_LOGIN:
+      isEnabled: true
+      config:
+        issuerUrl: https://localhost/dex
+        clientId: busola
+        scope: 'openid email groups'
+    KUBECONFIG_ID:
+      isEnabled: true
+      config:
+        kubeconfigUrl: /kubeconfig

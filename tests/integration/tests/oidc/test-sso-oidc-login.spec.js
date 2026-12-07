@@ -28,14 +28,23 @@ const UNAUTHORIZED_USER = {
 // Perform the cross-origin Dex login leg. Cypress requires the whole
 // other-origin interaction to run inside cy.origin(), and args must be
 // serializable (passed via { args }).
+//
+// Resilience: testIsolation is false globally (see cypress.config.js), so each
+// test's beforeEach clears all browser state to guarantee Dex shows its login
+// form rather than silently reusing a prior session and auto-redirecting (which
+// detaches the form mid-type). We still `should('be.visible')` before typing so
+// the field is attached and stable.
 function loginThroughDex({ email, password }) {
   cy.origin(
     DEX_ORIGIN,
     { args: { email, password } },
     ({ email, password }) => {
       // Dex static-password connector login form.
-      cy.get('input[name="login"]').type(email);
-      cy.get('input[name="password"]').type(password, { log: false });
+      cy.get('input[name="login"]', { timeout: 15000 })
+        .should('be.visible')
+        .clear()
+        .type(email);
+      cy.get('input[name="password"]').clear().type(password, { log: false });
       cy.get('button[type="submit"]').click();
     },
   );
@@ -44,11 +53,16 @@ function loginThroughDex({ email, password }) {
 context('SSO / OIDC login', () => {
   Cypress.skipAfterFail();
 
-  before(() => {
+  beforeEach(() => {
     cy.handleExceptions();
+    // testIsolation:false keeps cookies/storage across tests. Clear everything
+    // (all origins) so each test starts with no Dex session and a clean Busola.
     // Busola must be served with the SSO_LOGIN config from
     // fixtures/oidc/busola-sso-config.yaml and the OIDC kubeconfig reachable at
     // /kubeconfig/oidc. See fixtures/oidc/README.md for the local flow.
+    cy.clearAllCookies();
+    cy.clearAllLocalStorage();
+    cy.clearAllSessionStorage();
   });
 
   it('authorized user logs in via Dex and sees authorized resources', () => {
@@ -59,10 +73,12 @@ context('SSO / OIDC login', () => {
     loginThroughDex(AUTHORIZED_USER);
 
     // 3. Back on Busola: the id_token is exchanged, the kubeconfigID flow
-    //    resumes, and we can read resources the OIDC identity is authorized for
-    //    (RBAC "view" from fixtures/oidc/rbac.yaml).
+    //    resumes, and we land in the cluster. We read a cluster-scoped resource
+    //    the OIDC identity is authorized for (RBAC "view" from
+    //    fixtures/oidc/rbac.yaml). "Workloads"/Pods is namespace-scoped and is
+    //    NOT in the cluster-overview nav, so assert on "Namespaces" instead.
     cy.url({ timeout: 30000 }).should('match', /overview$/);
-    cy.navigateTo('Workloads', 'Pods');
+    cy.navigateTo('Namespaces');
     cy.get('ui5-table, [role="table"]').should('exist');
   });
 
