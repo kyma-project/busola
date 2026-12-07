@@ -29,39 +29,25 @@ const mockEntries = [
 
 describe('GenericList', () => {
   describe('Actions', () => {
-    it('Calls action handler when action button is clicked', () => {
+    it('Renders actions button and calls action handler when action button is clicked', () => {
       const handler = cy.stub().as('actionHandler');
       const actions = [{ name: 'delete', handler }];
 
       cy.mount(
         <GenericList
-          entries={[mockEntries[0]]}
+          entries={[mockEntries]}
           headerRenderer={mockHeaderRenderer}
           rowRenderer={mockEntryRenderer}
           actions={actions}
         />,
       );
 
-      cy.get('[accessible-name="delete"]').click();
-      cy.get('@actionHandler').should('have.been.calledWith', mockEntries[0]);
-    });
-
-    it("Renders actions button when 'actions' prop is provided", () => {
-      const actions = [{ name: 'testaction', handler: () => {} }];
-
-      cy.mount(
-        <GenericList
-          headerRenderer={() => []}
-          rowRenderer={() => []}
-          actions={actions}
-          entries={mockEntries}
-        />,
-      );
-
-      cy.get('[accessible-name="testaction"]').should(
+      cy.get('[accessible-name="delete"]').should(
         'have.length',
         mockEntries.length,
       );
+      cy.get('[accessible-name="delete"]').click();
+      cy.get('@actionHandler').should('have.been.calledWith', mockEntries[0]);
     });
 
     it("Skips rendering actions when 'actions' prop passes skipAction() call", () => {
