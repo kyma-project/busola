@@ -24,6 +24,7 @@ export function isValidHost(hostname) {
 }
 
 const privateBlockList = new net.BlockList();
+// https://www.rfc-editor.org/info/rfc1918/#section-3
 privateBlockList.addSubnet('0.0.0.0', 8, 'ipv4'); // unspecified / this-host
 privateBlockList.addSubnet('10.0.0.0', 8, 'ipv4');
 privateBlockList.addSubnet('100.64.0.0', 10, 'ipv4'); // CGNAT
