@@ -68,8 +68,10 @@ jobs:
       - name: Setup Busola (with SSO config)
         shell: bash
         run: |
-          # Injects SSO_LOGIN + JWT_CHECK_CONFIG, generates OIDC kubeconfigs
-          # from the live k3d cluster, then calls setup_local_busola.sh.
+          # Activates the "oidc" environment overlay (ENVIRONMENT=oidc) so
+          # SSO_LOGIN + JWT_CHECK_CONFIG load without touching the default
+          # config, generates OIDC kubeconfigs from the live k3d cluster, then
+          # calls setup_local_busola.sh.
           .github/scripts/setup_local_busola_oidc.sh | tee busola.log
 
       - name: Run OIDC tests

@@ -1,8 +1,1 @@
-config:
-  features:
-    JWT_CHECK_CONFIG:
-      isEnabled: true
-      config:
-        issuer: https://localhost/dex
-        jwksUri: https://localhost/dex/keys
-        clientId: busola
+../../core-ui/public/config/config.yaml

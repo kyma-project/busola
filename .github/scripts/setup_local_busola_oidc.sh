@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 #
 # Set up Busola with OIDC/SSO config for the integration test suite.
-# Wraps setup_local_busola.sh, injecting SSO_LOGIN + KUBECONFIG_ID into the
-# frontend config, JWT_CHECK_CONFIG into the backend config, and generating
-# per-cluster kubeconfig files — all before the build runs.
+# Wraps setup_local_busola.sh. Activates the "oidc" environment overlay
+# (ENVIRONMENT=oidc) so SSO_LOGIN + JWT_CHECK_CONFIG load WITHOUT mutating the
+# tracked default configs — the other suites stay on the default (non-SSO)
+# config. The frontend overlay is generated here (public/environments is
+# gitignored, like dev/prod/stage); the backend overlay is committed at
+# backend/environments/oidc/config.yaml. Per-cluster kubeconfigs are generated
+# from the live k3d cluster — all before the build runs.
 #
 # Prerequisites: gen-certs.sh and create-k3d-oidc.sh must have already run;
 # Dex must be deployed and its discovery endpoint reachable.
@@ -26,9 +30,15 @@ if [[ ! -f "${DEX_CA}" ]]; then
   exit 1
 fi
 
-# 1. Frontend config: SSO_LOGIN + KUBECONFIG_ID.
-#    Written before npm run build so the built asset carries the SSO config.
-cat > "${REPO_ROOT}/public/config/config.yaml" <<EOF
+# 1. Frontend config overlay: SSO_LOGIN + KUBECONFIG_ID.
+#    Written to the "oidc" environment dir (NOT the tracked default
+#    public/config/config.yaml, which stays {} so other suites are unaffected).
+#    public/environments is gitignored, so this is a generated file like
+#    dev/prod/stage. Written before npm run build so Vite bundles it into
+#    build/environments/oidc/config/config.yaml, served at that path, and
+#    loaded only when active.env sets ENVIRONMENT=oidc.
+mkdir -p "${REPO_ROOT}/public/environments/oidc/config"
+cat > "${REPO_ROOT}/public/environments/oidc/config/config.yaml" <<EOF
 config:
   features:
     SSO_LOGIN:
@@ -43,22 +53,10 @@ config:
         kubeconfigUrl: /kubeconfig
 EOF
 
-# 2. Backend config: JWT_CHECK_CONFIG.
-#    Written before the backend starts; backend reads it at startup via loadConfig('./').
-#    backend/config/config.yaml may be a broken symlink (points into the
-#    unbuilt core-ui/ tree); remove it so we can write a real file.
-mkdir -p "${REPO_ROOT}/backend/config"
-rm -f "${REPO_ROOT}/backend/config/config.yaml"
-cat > "${REPO_ROOT}/backend/config/config.yaml" <<EOF
-config:
-  features:
-    JWT_CHECK_CONFIG:
-      isEnabled: true
-      config:
-        issuer: ${ISSUER_URL}
-        jwksUri: ${ISSUER_URL}/keys
-        clientId: ${CLIENT_ID}
-EOF
+# 2. Backend config overlay (JWT_CHECK_CONFIG) is committed at
+#    backend/environments/oidc/config.yaml and loaded by loadConfig('./') only
+#    when ENVIRONMENT=oidc, so nothing needs to be written here. The tracked
+#    backend/config/config.yaml default symlink is left untouched.
 
 # 3. Generate per-cluster kubeconfig files from the live k3d cluster.
 #    Written before the build so they end up in build/kubeconfig/ ->
@@ -137,5 +135,10 @@ export NODE_EXTRA_CA_CERTS="${DEX_CA}"
 # 5. Allow the backend to reach the k3d API server at a private IP.
 export ALLOW_PRIVATE_IPS=true
 
-echo "OIDC config injected. Starting Busola..."
+# 6. Activate the "oidc" environment overlay. backend/index.js writes this into
+#    active.env for the frontend, and backend loadConfig('./') merges
+#    backend/environments/oidc/config.yaml — a single switch drives both layers.
+export ENVIRONMENT=oidc
+
+echo "OIDC environment activated (ENVIRONMENT=oidc). Starting Busola..."
 "${SCRIPT_DIR}/setup_local_busola.sh"
