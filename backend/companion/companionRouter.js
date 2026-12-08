@@ -85,6 +85,7 @@ async function handlePublicKey(req, res) {
       clusterUrl: parsed.clusterUrl,
       oidcIssuerUrl: parsed.oidcIssuerUrl,
       isCertAuth: parsed.isCertAuth === true,
+      log: req.log,
     });
     if (!eligible) {
       return res
@@ -370,14 +371,15 @@ async function fetchClusterRegion(shootId) {
   return data;
 }
 
-async function getClusterRegionStatus(clusterUrl) {
+async function getClusterRegionStatus(clusterUrl, log) {
   const shootId = extractShootId(clusterUrl ?? '');
   if (!shootId) return 'not-skr';
   try {
     const region = await fetchClusterRegion(shootId);
     if (!region || typeof region.isEUAccessOnly !== 'boolean') return 'unknown';
     return region.isEUAccessOnly ? 'eu-access' : 'ok';
-  } catch {
+  } catch (error) {
+    log?.warn(error);
     return 'unknown';
   }
 }
@@ -387,7 +389,7 @@ async function getClusterRegionStatus(clusterUrl) {
 async function rejectEUAccessOnly(req, res, next) {
   try {
     const { clusterUrl } = extractAuthHeaders(req);
-    if ((await getClusterRegionStatus(clusterUrl)) === 'eu-access') {
+    if ((await getClusterRegionStatus(clusterUrl, req.log)) === 'eu-access') {
       return res.status(403).json({
         error: 'The AI assistant is not available for EU Access Only clusters',
       });
@@ -404,6 +406,7 @@ async function checkJouleEligibility({
   clusterUrl,
   oidcIssuerUrl,
   isCertAuth,
+  log,
 }) {
   if (allowedIssuerUrl) {
     if (oidcIssuerUrl) {
@@ -422,7 +425,7 @@ async function checkJouleEligibility({
     return { eligible: false, reason: 'not-configured' };
   }
 
-  const status = await getClusterRegionStatus(clusterUrl);
+  const status = await getClusterRegionStatus(clusterUrl, log);
   if (status !== 'ok') return { eligible: false, reason: status };
   return { eligible: true };
 }
@@ -435,6 +438,7 @@ async function handleJouleEligibility(req, res) {
       clusterUrl,
       oidcIssuerUrl,
       isCertAuth: !!(clientCertificateData && clientKeyData),
+      log: req.log,
     });
     return res.status(200).json(result);
   } catch (error) {
