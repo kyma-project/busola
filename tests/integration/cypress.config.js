@@ -115,6 +115,16 @@ module.exports = defineConfig({
       'tests/companion/test-companion-suggestions.spec.js',
       'tests/companion/test-companion-ui.spec.js',
       'tests/companion/test-companion-feedback-dialog.spec.js',
+      // OIDC / SSO e2e — PoC (spike #5227). Must stay in specPattern: in
+      // Cypress 10+ `--spec` filters WITHIN specPattern, so these would be
+      // unfindable otherwise. The default cluster/namespace/kyma suites each
+      // pass their own `--spec` directory filter, so they never pick these up.
+      // `npm run test:oidc` runs each OIDC spec in its OWN cypress process
+      // (one `--spec <file>` per file) — sharing a single process triggers a
+      // Cypress cross-spec CDP crash ("* is not a valid URL") between these two
+      // cy.origin-heavy specs.
+      'tests/oidc/test-sso-oidc-login.spec.js',
+      'tests/oidc/test-redirect-loop-race.spec.js',
     ],
     supportFile: 'support/index.js',
   },
