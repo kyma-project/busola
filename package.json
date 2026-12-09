@@ -96,7 +96,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^16.1.5",
-    "react-router": "^8.5.0",
+    "react-router": "^8.5.1",
     "react-syntax-highlighter": "^15.6.1",
     "react-zoom-pan-pinch": "^3.7.0",
     "resize-observer-polyfill": "^1.5.1",
@@ -124,7 +124,7 @@
     "@types/uuid": "^9.0.0",
     "@typescript-eslint/parser": "^8.72.0",
     "@vitejs/plugin-react": "^4.7.0",
-    "@vitest/coverage-v8": "^4.1.8",
+    "@vitest/coverage-v8": "^4.1.12",
     "concurrently": "^7.6.0",
     "cypress": "^15.21.2",
     "eslint": "^9.38.0",
@@ -146,7 +146,7 @@
     "vite-plugin-static-copy": "^2.3.2",
     "vite-plugin-svgr": "^4.3.0",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.1.8",
+    "vitest": "^4.1.12",
     "yaml-sort": "^2.1.0"
   },
   "lint-staged": {
