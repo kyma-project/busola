@@ -209,10 +209,7 @@ function createResults(context: CommandPaletteContext): Result[] | null {
   }
 
   if (typeof resources !== 'object') {
-    return [
-      linkToList,
-      { type: LOADING_INDICATOR, label: '', onActivate: () => {}, query: '' },
-    ];
+    return [linkToList, { type: LOADING_INDICATOR }];
   }
 
   if (name) {
