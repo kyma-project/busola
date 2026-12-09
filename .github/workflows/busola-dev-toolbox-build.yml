@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/busola-dev-toolbox-build.yml'
@@ -19,34 +19,24 @@ permissions:
   contents: read # This is required for actions/checkout
 
 jobs:
-  approve-run:
-    runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request_target' && 'restricted' || 'no-restricted' }}
-    steps:
-      - name: Approved
-        run: echo "Build approved, environment selected"
-
-  build-dev-toolbox-image:
+  # PR: standard, self-contained Docker build. The image is built locally to
+  # verify the Dockerfile and is not pushed to any registry.
+  build-image:
     name: Build Image
-    needs: approve-run
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Busola dev toolbox image
+        shell: bash
+        run: docker build -t busola-dev-toolbox:pr-${{ github.sha }} -f Dockerfile.dev-toolbox .
+
+  # Post-merge (push to main): publish via image-builder.
+  build-dev-toolbox-image:
+    name: Publish Image
+    if: github.event_name == 'push'
     uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # Usage: https://github.com/kyma-project/test-infra/tree/main/.github/actions/image-builder
-    if: github.event.pull_request.draft == false
     with:
       name: busola-dev-toolbox
       dockerfile: Dockerfile.dev-toolbox
-      tags: ${{ inputs.tag != '' && inputs.tag || (github.event_name == 'push' && 'latest' || '') }}
-
-  extract-image-tag:
-    name: Extract image tag
-    runs-on: ubuntu-latest
-    needs: build-dev-toolbox-image
-    outputs:
-      image_tag: ${{ steps.extract_tag.outputs.image_tag }}
-    steps:
-      - name: Extract tag from built images
-        id: extract_tag
-        shell: bash
-        run: |
-          images='${{ needs.build-dev-toolbox-image.outputs.images }}'
-          tag=$(echo "$images" | jq -r '.[]' | grep -v ':latest' | awk -F: '{print $NF}' | head -n1)
-          echo "image_tag=$tag" >> $GITHUB_OUTPUT
+      tags: latest
