@@ -2,6 +2,7 @@ import { render, act, waitFor } from 'testing/reactTestingUtils';
 import { useGet } from 'shared/hooks/BackendAPI/useGet';
 import { authDataAtom } from 'state/authDataAtom';
 import { clusterAtom } from 'state/clusterAtom';
+import { mockPageVisibility } from 'testing/pageVisibility';
 
 const mockUseFetch = vi.fn();
 vi.mock('./../useFetch', () => ({
@@ -154,6 +155,39 @@ describe('useGet', () => {
 
     expect(setIntervalSpy).toHaveBeenCalledTimes(1);
     expect(clearIntervalSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not poll while the tab is hidden and fetches once it is shown again', async () => {
+    vi.useFakeTimers();
+    const setVisibility = mockPageVisibility();
+    mockUseFetch.mockImplementation(() =>
+      Promise.resolve({ json: () => Promise.resolve({ metadata: {} }) }),
+    );
+
+    render(<Testbed setGetResult={vi.fn()} />, {
+      initialAtoms: [
+        [authDataAtom, { token: 'test-token' }],
+        [clusterAtom, {}],
+      ],
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    mockUseFetch.mockClear();
+
+    act(() => setVisibility('hidden'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(mockUseFetch).not.toHaveBeenCalled();
+
+    act(() => setVisibility('visible'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(mockUseFetch).toHaveBeenCalledTimes(1);
+
+    vi.restoreAllMocks();
   });
 
   it('does not deliver new data on same resourceVersion when compareEntireResource is false', async () => {

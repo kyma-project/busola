@@ -1,4 +1,9 @@
 import type { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
+import {
+  clearVisibleInterval,
+  setVisibleInterval,
+  VisibleIntervalHandle,
+} from 'shared/utils/visibleInterval';
 
 export const REFETCH_INTERVAL = 6000;
 
@@ -9,7 +14,7 @@ type SharedRequest = {
   fetch: FetchFn;
   latest: Promise<any>;
   listeners: Set<ResponseListener>;
-  timer?: ReturnType<typeof setInterval>;
+  timer?: VisibleIntervalHandle;
 };
 
 // Extensions on one page often read the same URL through different data
@@ -48,7 +53,7 @@ export function subscribeToRequest(
       listeners: new Set(),
     };
     load(created);
-    created.timer = setInterval(() => reload(created), REFETCH_INTERVAL);
+    created.timer = setVisibleInterval(() => reload(created), REFETCH_INTERVAL);
     requests.set(key, created);
     request = created;
   } else {
@@ -63,7 +68,7 @@ export function subscribeToRequest(
     unsubscribe: () => {
       subscribed.listeners.delete(listener);
       if (!subscribed.listeners.size && requests.get(key) === subscribed) {
-        clearInterval(subscribed.timer);
+        clearVisibleInterval(subscribed.timer);
         requests.delete(key);
       }
     },

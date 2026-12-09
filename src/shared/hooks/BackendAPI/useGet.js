@@ -6,6 +6,10 @@ import { useAtomValue } from 'jotai';
 import { v4 as uuid } from 'uuid';
 
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
+import {
+  clearVisibleInterval,
+  setVisibleInterval,
+} from 'shared/utils/visibleInterval';
 import { authDataAtom } from '../../../state/authDataAtom';
 
 // allow <n> consecutive requests to fail before displaying error
@@ -126,10 +130,8 @@ const useGetHook = (processDataFn) =>
     );
 
     const cleanupPolling = useCallback(() => {
-      if (intervalIdRef.current) {
-        clearInterval(intervalIdRef.current);
-        intervalIdRef.current = null;
-      }
+      clearVisibleInterval(intervalIdRef.current);
+      intervalIdRef.current = null;
     }, []);
 
     // Hold the latest poll action in a ref so the interval effect doesn't depend
@@ -146,7 +148,7 @@ const useGetHook = (processDataFn) =>
       cleanupPolling();
       // POLLING
       if (!pollingInterval || receivedForbidden || shouldSkip) return;
-      intervalIdRef.current = setInterval(
+      intervalIdRef.current = setVisibleInterval(
         () => savedPollCallback.current?.(),
         pollingInterval,
       );

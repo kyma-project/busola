@@ -8,6 +8,7 @@ import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
 import { clusterAtom } from 'state/clusterAtom';
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
 import { jsonataWrapper } from '../../helpers/jsonataWrapper';
+import { mockPageVisibility } from 'testing/pageVisibility';
 import {
   DataSourcesContext,
   DataSourcesContextProvider,
@@ -402,6 +403,23 @@ describe('DataSourcesContextProvider', () => {
       act(async () => {
         await ctx().requestRelatedResource(resource, dataSourceName);
       });
+
+    it('does not refetch while the tab is hidden', async () => {
+      vi.useFakeTimers();
+      const setVisibility = mockPageVisibility();
+      const { ctx } = await renderProvider({ pods: baseDataSource });
+      await request(ctx, 'pods');
+      mockFetch.mockClear();
+
+      setVisibility('hidden');
+      await act(() => vi.advanceTimersByTimeAsync(18000));
+      expect(mockFetch).not.toHaveBeenCalled();
+
+      setVisibility('visible');
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
+    });
 
     it('sends one request per cycle for extensions that read the same URL', async () => {
       vi.useFakeTimers();
