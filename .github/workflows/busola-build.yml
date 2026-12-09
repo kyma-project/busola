@@ -21,7 +21,7 @@ on:
       - 'Makefile'
       - 'Dockerfile'
       - 'nginx/nginx.conf'
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/busola-build.yml'
@@ -48,32 +48,38 @@ permissions:
   contents: read # This is required for actions/checkout
 
 jobs:
-  approve-run:
-    runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request_target' &&  'restricted' || 'no-restricted' }}
-    #uncomment after gating is allowed - environment: ${{ github.event.pull_request.author_association != 'COLLABORATOR' && github.event.pull_request.author_association != 'OWNER' && 'restricted' || 'internal' }}
-    steps:
-      - name: Approved
-        run: echo "Build approved, environment selected"
-
-  build-busola-image:
+  # PR / merge queue: standard, self-contained Docker build. The image is built
+  # locally to verify the Dockerfile and is not pushed to any registry.
+  build-image:
     name: Build Image
-    needs: approve-run
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
+      github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Busola image
+        shell: bash
+        run: docker build -t busola:pr-${{ github.sha }} -f Dockerfile .
+
+  # Post-merge (push to main) and release (workflow_call): publish via image-builder.
+  build-busola-image:
+    name: Publish Image
+    if: github.event.pull_request.draft == false && (github.event_name == 'push' || inputs.tag != '')
     uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # Usage: https://github.com/kyma-project/test-infra/tree/main/.github/actions/image-builder
-    if: github.event.pull_request.draft == false
     with:
       name: busola
       dockerfile: Dockerfile
-      tags: ${{ inputs.tag != '' && inputs.tag || (github.event_name == 'push' && 'latest' || '') }}
+      tags: ${{ inputs.tag != '' && inputs.tag || 'latest' }}
       build-args: ${{ inputs.tag != '' && format('tag={0}', inputs.tag) || '' }}
   build-busola-fips-image:
-    name: Build Fips Image
+    name: Publish Fips Image
     uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # Usage: https://github.com/kyma-project/test-infra/tree/main/.github/actions/image-builder
-    if: github.event.pull_request.draft == false
-    needs: [approve-run, build-busola-image]
+    if: github.event.pull_request.draft == false && (github.event_name == 'push' || inputs.tag != '')
+    needs: [build-busola-image]
     with:
       name: busola-fips
       dockerfile: Dockerfile.fips
-      tags: ${{ inputs.tag != '' && inputs.tag || (github.event_name == 'push' && 'latest' || '') }}
+      tags: ${{ inputs.tag != '' && inputs.tag || 'latest' }}
       use-restricted-registry: true
-      build-args: BASE_IMAGE=europe-docker.pkg.dev/kyma-project/${{ contains(fromJSON('["pull_request_target","merge_group"]'), github.event_name) && 'dev' || 'prod' }}/busola@${{ needs.build-busola-image.outputs.digest }}
+      build-args: BASE_IMAGE=europe-docker.pkg.dev/kyma-project/prod/busola@${{ needs.build-busola-image.outputs.digest }}
