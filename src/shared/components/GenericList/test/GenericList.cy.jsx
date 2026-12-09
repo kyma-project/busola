@@ -29,22 +29,25 @@ const mockEntries = [
 
 describe('GenericList', () => {
   describe('Actions', () => {
-    it("Renders actions button when 'actions' prop is provided", () => {
-      const actions = [{ name: 'testaction', handler: () => {} }];
+    it('Renders actions button and calls action handler when action button is clicked', () => {
+      const handler = cy.stub().as('actionHandler');
+      const actions = [{ name: 'delete', handler }];
 
       cy.mount(
         <GenericList
-          headerRenderer={() => []}
-          rowRenderer={() => []}
-          actions={actions}
           entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+          actions={actions}
         />,
       );
 
-      cy.get('[accessible-name="testaction"]').should(
+      cy.get('[accessible-name="delete"]').should(
         'have.length',
         mockEntries.length,
       );
+      cy.get('[accessible-name="delete"]').first().click();
+      cy.get('@actionHandler').should('have.been.calledWith', mockEntries[0]);
     });
 
     it("Skips rendering actions when 'actions' prop passes skipAction() call", () => {
@@ -366,6 +369,111 @@ describe('GenericList', () => {
       rowNames().eq(1).should('contain.text', 'bravo');
       rowNames().eq(2).should('contain.text', 'alpha');
     });
+
+    it('Opens sort modal when sort button is clicked', () => {
+      cy.mount(
+        <GenericList
+          entries={sortEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+          sortBy={{ name: nameSort }}
+          pagination={{ autoHide: true }}
+        />,
+      );
+
+      cy.get('[accessible-name="open-sort-modal"]').first().click();
+      cy.get('[accessible-name="sortOrderList"]').should('exist');
+    });
+
+    it('Toggles sort to DESC order via sort modal', () => {
+      cy.mount(
+        <GenericList
+          entries={sortEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+          sortBy={{ name: nameSort }}
+          pagination={{ autoHide: true }}
+        />,
+      );
+
+      // initial ASC order: alpha, bravo, charlie
+      rowNames().eq(0).should('contain.text', 'alpha');
+
+      cy.get('[accessible-name="open-sort-modal"]').first().click();
+      cy.get('ui5-radio-button[value="DESC"]').click();
+      cy.get('.sorting-modal').contains('common.buttons.ok').click();
+
+      // DESC order: charlie, bravo, alpha
+      rowNames().eq(0).should('contain.text', 'charlie');
+      rowNames().eq(2).should('contain.text', 'alpha');
+    });
+  });
+
+  describe('Search/filter interactions', () => {
+    it('Filters entries matching search query', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+        />,
+      );
+
+      cy.get('ui5-input[type="Search"]').find('input').type('first_entry');
+
+      cy.contains('first_entry').should('exist');
+      cy.contains('second_entry').should('not.exist');
+      cy.contains('THIRD_ENTRY').should('not.exist');
+    });
+
+    it('Shows no-results illustration when query matches nothing', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+        />,
+      );
+
+      cy.get('ui5-input[type="Search"]').find('input').type('zzzzz_no_match');
+
+      cy.get('ui5-illustrated-message[name="NoSearchResults"]').should('exist');
+    });
+
+    it('Shows all entries when search query is cleared', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+        />,
+      );
+
+      cy.get('ui5-input[type="Search"]').find('input').type('first_entry');
+      cy.contains('second_entry').should('not.exist');
+
+      cy.get('ui5-input[type="Search"]').find('input').clear();
+
+      cy.contains('first_entry').should('exist');
+      cy.contains('second_entry').should('exist');
+      cy.contains('THIRD_ENTRY').should('exist');
+    });
+
+    it('Search is case-insensitive', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+        />,
+      );
+
+      cy.get('ui5-input[type="Search"]').find('input').type('third');
+
+      cy.contains('THIRD_ENTRY').should('exist');
+      cy.contains('first_entry').should('not.exist');
+      cy.contains('second_entry').should('not.exist');
+    });
   });
 
   describe('Search', () => {
@@ -425,6 +533,37 @@ describe('GenericList', () => {
       );
 
       cy.get('[aria-label="Loading"]').should('exist');
+    });
+  });
+
+  describe('Row selection', () => {
+    it('Applies row-selected class to entry matching customSelectedEntry', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+          customSelectedEntry="first_entry"
+        />,
+      );
+
+      cy.get('ui5-table-row.row-selected').should('have.length', 1);
+      cy.get('ui5-table-row.row-selected').should(
+        'contain.text',
+        'first_entry',
+      );
+    });
+
+    it('No row is highlighted when customSelectedEntry is not set', () => {
+      cy.mount(
+        <GenericList
+          entries={mockEntries}
+          headerRenderer={mockHeaderRenderer}
+          rowRenderer={mockEntryRenderer}
+        />,
+      );
+
+      cy.get('ui5-table-row.row-selected').should('have.length', 0);
     });
   });
 });
