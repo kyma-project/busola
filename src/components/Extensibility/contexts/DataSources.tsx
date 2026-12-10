@@ -104,7 +104,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
     if (current) refreshRequest(current.key);
   }, []);
 
-  // a resource's status-condition change refetches its data source
+  // a source named like a status field (e.g. Function's replicas) refetches when the status changes
   useEffect(
     () => () => {
       if (stateConditions && store) {

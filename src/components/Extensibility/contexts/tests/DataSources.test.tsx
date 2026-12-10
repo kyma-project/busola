@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { useContext, useEffect } from 'react';
-import { Provider as JotaiProvider } from 'jotai';
+import { createStore, Provider as JotaiProvider } from 'jotai';
 import { JotaiHydrator } from 'testing/reactTestingUtils';
 import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
@@ -490,6 +490,36 @@ describe('DataSourcesContextProvider', () => {
       expect(second.ctx().store.podList.data.items).toEqual([
         { name: 'after' },
       ]);
+    });
+
+    it('refetches a data source named like a status field when the status changes', async () => {
+      const jotaiStore = createStore();
+      jotaiStore.set(clusterAtom, { name: 'cluster-a' } as any);
+      const ctxBox = { current: {} as DataSourcesContextType };
+      await act(async () => {
+        render(
+          <JotaiProvider store={jotaiStore}>
+            <DataSourcesContextProvider
+              dataSources={{ replicas: baseDataSource }}
+            >
+              <ContextCapture boxRef={ctxBox} />
+            </DataSourcesContextProvider>
+          </JotaiProvider>,
+        );
+      });
+      const setStatus = (status: object) =>
+        act(async () => jotaiStore.set(resourcesConditionsAtom, status as any));
+      await request(() => ctxBox.current, 'replicas');
+      const status = { replicas: 1 };
+      await setStatus(status);
+      mockFetch.mockClear();
+
+      // a poll that finds the resource unchanged keeps the same status object
+      await setStatus(status);
+      expect(mockFetch).not.toHaveBeenCalled();
+
+      await setStatus({ replicas: 2 });
+      expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
     it('does not share requests between clusters', async () => {
