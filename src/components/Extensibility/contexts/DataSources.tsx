@@ -108,6 +108,7 @@ export const DataSourcesContextProvider: FC<Props> = ({
     },
     [],
   );
+  // Condition changes refetch on the source's next read; refetchDataSource refetches immediately.
   useEffect(
     () => () => {
       if (stateConditions && store) {
