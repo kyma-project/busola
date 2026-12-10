@@ -42,13 +42,12 @@ export function refreshRequest(key: string) {
 }
 
 // Returns the latest response for the URL and calls the listener with every
-// later one. `fresh` requests a new response for all listeners of the URL.
+// later one.
 export function subscribeToRequest(
   key: string,
   url: string,
   fetch: FetchFn,
   listener: ResponseListener,
-  fresh = false,
 ) {
   let request = requests.get(key);
   if (!request) {
@@ -64,7 +63,6 @@ export function subscribeToRequest(
     request = created;
   } else {
     request.fetch = fetch;
-    if (fresh) reload(request);
   }
   request.listeners.add(listener);
 
