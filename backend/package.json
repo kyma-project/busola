@@ -38,5 +38,8 @@
   },
   "node": {
     "child_process": false
+  },
+  "overrides": {
+    "minimatch": "^11.0.8"
   }
 }
