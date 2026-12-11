@@ -1,12 +1,12 @@
 import fetch from 'node-fetch';
 import { URL } from 'url';
 import { lstatSync, readdirSync, readFile, mkdirSync, writeFileSync } from 'fs';
+import { rm } from 'fs/promises';
 import { dump, load } from 'js-yaml';
 
 import { dest, src, task } from 'gulp';
 import { obj as _obj } from 'through2';
 import concat from 'gulp-concat';
-import clean from 'gulp-clean';
 
 const mapValues = (obj, fn) =>
   Object.fromEntries(
@@ -19,6 +19,22 @@ const isUrl = str => {
   } catch {
     return false;
   }
+};
+
+const cleanGeneratedDirectory = directory => {
+  const env = process.env.ENV;
+  // ENV must be one path segment so recursive deletion cannot escape temp/.
+  if (
+    !env ||
+    env === '.' ||
+    env === '..' ||
+    env.includes('/') ||
+    env.includes('\\')
+  ) {
+    throw Error(`Refusing to clean outside temp: invalid ENV "${env ?? ''}"`);
+  }
+
+  return rm(`temp/${env}/${directory}`, { recursive: true, force: true });
 };
 
 const loadExtensions = _obj(async function(extensionsFile, _, cb) {
@@ -97,14 +113,7 @@ const loadPreparedExtensions = _obj((file, _, cb) => {
   cb(null, file);
 });
 
-task('clean-extensions', () => {
-  const env = process.env.ENV;
-  return src(`environments/temp/${env}/extensions-local`, {
-    read: false,
-    allowEmpty: true,
-  })
-    .pipe(clean({ force: true }));
-});
+task('clean-extensions', () => cleanGeneratedDirectory('extensions-local'));
 
 task('get-extensions', () => {
   return src(`environments/${process.env.ENV}/extensions.json`)
@@ -127,14 +136,7 @@ task('pack-extensions', () => {
     .pipe(dest(outDir));
 });
 
-task('clean-statics', () => {
-  const env = process.env.ENV;
-  return src(`environments/temp/${env}/extensions/statics-local`, {
-    read: false,
-    allowEmpty: true,
-  })
-    .pipe(clean());
-});
+task('clean-statics', () => cleanGeneratedDirectory('statics-local'));
 
 task('get-statics', () => {
   const env = process.env.ENV;
@@ -159,14 +161,7 @@ task('pack-statics', () => {
     .pipe(dest(outDir));
 });
 
-task('clean-wizards', () => {
-  const env = process.env.ENV;
-  return src(`environments/temp/${env}/extensions/wizards-local`, {
-    read: false,
-    allowEmpty: true,
-  })
-    .pipe(clean());
-});
+task('clean-wizards', () => cleanGeneratedDirectory('wizards-local'));
 
 task('get-wizards', () => {
   return src(`environments/${process.env.ENV}/wizards.json`)
