@@ -20,7 +20,7 @@ on:
       - 'Makefile'
       - 'Dockerfile.web'
       - 'nginx/nginx.conf'
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/busola-web-build.yml'
@@ -42,22 +42,27 @@ permissions:
   contents: read # This is required for actions/checkout
 
 jobs:
-  approve-run:
+  # PR: standard, self-contained Docker build. The image is built locally to
+  # verify the Dockerfile and is not pushed to any registry.
+  build-image:
+    name: Build Web Image
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request_target' &&  'restricted' || 'no-restricted' }}
-    #uncomment after gating is allowed - environment: ${{ github.event.pull_request.author_association != 'COLLABORATOR' && github.event.pull_request.author_association != 'OWNER' && 'restricted' || 'internal' }}
     steps:
-      - name: Approved
-        run: echo "Build approved, environment selected"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Busola web image
+        shell: bash
+        run: docker build -t busola-web:pr-${{ github.sha }} -f Dockerfile.web .
 
+  # Post-merge (push to main) and release (workflow_call): publish via image-builder.
   build-web-image:
-    if: github.event.pull_request.draft == false
-    needs: approve-run
+    name: Publish Web Image
+    if: github.event.pull_request.draft == false && (github.event_name == 'push' || inputs.tag != '')
     uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # Usage: kyma-project/test-infra/.github/workflows/image-builder.yml@main
     with:
       name: busola-web
       dockerfile: Dockerfile.web
-      tags: ${{ inputs.tag != '' && inputs.tag || (github.event_name == 'push' && 'latest' || '') }}
+      tags: ${{ inputs.tag != '' && inputs.tag || 'latest' }}
       build-args: ${{ inputs.tag != '' && format('tag={0}', inputs.tag) || '' }}
 
   extract-image-tag:
@@ -78,7 +83,7 @@ jobs:
   open-pr-for-dev-deploy:
     name: Open PR for dev deploy
     runs-on: ubuntu-latest
-    needs: [build-web-image, extract-image-tag, approve-run]
+    needs: [build-web-image, extract-image-tag]
     # open PR only if the image tag starts with 'v20' ensuring only commit tags sent to dev
     if: startsWith(needs.extract-image-tag.outputs.image_tag, 'v20')
     steps:
