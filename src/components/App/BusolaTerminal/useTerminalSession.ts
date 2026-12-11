@@ -112,6 +112,7 @@ export function useTerminalSession() {
           term,
           podName: sessionInfo.podName,
           command: sessionInfo.command,
+          args: sessionInfo.args,
           containerName: sessionInfo.container,
           connectionType: sessionInfo.connectionType,
           namespace: sessionInfo.namespace,

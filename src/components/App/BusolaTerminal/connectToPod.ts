@@ -54,12 +54,14 @@ function buildAttachUrl({
   podName,
   containerName,
   command,
+  args,
   connectionType,
 }: {
   namespace: string;
   podName: string;
   containerName: string;
   command: string;
+  args?: string[];
   connectionType: ConnectionType;
 }): string {
   const { protocol, host } = window.location;
@@ -74,6 +76,11 @@ function buildAttachUrl({
     stderr: 'true',
     tty: 'true',
   });
+  if (args?.length) {
+    args.forEach((v) => {
+      params.append('command', v);
+    });
+  }
   return `${wsProtocol}//${host}${backendAddress}/ws${attachPath}?${params}`;
 }
 
@@ -84,6 +91,7 @@ export async function connectToPod({
   podName,
   containerName,
   command,
+  args,
   connectionType,
   namespace,
   setSession,
@@ -98,6 +106,7 @@ export async function connectToPod({
   podName: string;
   containerName: string;
   command: string;
+  args?: string[];
   connectionType: ConnectionType;
   namespace: string;
   setSession: (
@@ -116,6 +125,7 @@ export async function connectToPod({
       podName,
       containerName,
       command,
+      args,
       connectionType,
     }),
     buildProtocols(authHeaders),
@@ -160,7 +170,12 @@ export async function connectToPod({
         term.write(terminalSystemMessage(COLOR_ERROR, event.reason));
       }
       term.write(
-        terminalSystemMessage(COLOR_WARNING, t('terminal.messages.closed')),
+        terminalSystemMessage(
+          COLOR_WARNING,
+          t('terminal.messages.closed', {
+            name: `${podName}/${namespace}`,
+          }),
+        ),
       );
     }
   };

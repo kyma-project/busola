@@ -16,7 +16,13 @@ import { useUrl } from 'hooks/useUrl';
 import { PodType, ResourceDescription } from 'resources/Pods';
 import { Link } from 'shared/components/Link/Link';
 import { EMPTY_TEXT_PLACEHOLDER } from 'shared/constants';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
+import { Button } from '@ui5/webcomponents-react';
+import { PodExecDialog } from 'resources/Pods/PodExecDialog';
+import { useSetAtom } from 'jotai';
+import { showTerminalAtom } from 'state/showTerminalAtom';
+import { useFeature } from 'hooks/useFeature';
+import { configFeaturesNames } from 'state/types';
 
 type PodDetailsProps = {
   resourceName: string;
@@ -40,6 +46,11 @@ export function PodDetails({
 }: PodDetailsProps) {
   const { t } = useTranslation();
   const { namespaceUrl } = useUrl();
+  const [execDialogOpen, setExecDialogOpen] = useState(false);
+  const setShowTerminalState = useSetAtom(showTerminalAtom);
+  const { isEnabled: isTerminalEnabled } = useFeature(
+    configFeaturesNames.TERMINAL,
+  );
 
   const Events = () => (
     <EventsList
@@ -141,6 +152,17 @@ export function PodDetails({
     );
   };
 
+  const ExecIntoPod = (resource: Record<any, any>) => (
+    <PodExecDialog
+      open={execDialogOpen}
+      close={() => setExecDialogOpen(false)}
+      launchTerminal={() =>
+        setShowTerminalState((prev) => ({ ...prev, isOpen: true }))
+      }
+      podResource={resource}
+    />
+  );
+
   const Containers = (resource: Record<string, any>) => (
     <ContainersData
       key="containers"
@@ -160,7 +182,22 @@ export function PodDetails({
 
   return (
     <ResourceDetails
-      customComponents={[VolumesList, Containers, InitContainers, Events]}
+      headerActions={
+        isTerminalEnabled && (
+          <Button
+            icon="command-line-interfaces"
+            onClick={() => setExecDialogOpen(true)}
+          >
+            {t('terminal.exec.open')}
+          </Button>
+        )
+      }
+      customComponents={[
+        VolumesList,
+        Containers,
+        InitContainers,
+        Events,
+      ].concat(isTerminalEnabled ? [ExecIntoPod] : [])}
       customColumns={customColumns}
       description={ResourceDescription}
       createResourceForm={PodCreate}
