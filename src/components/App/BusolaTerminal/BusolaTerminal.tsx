@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Terminal } from '@xterm/xterm';
@@ -9,8 +9,18 @@ import { terminalSessionAtom } from 'state/terminalSessionAtom';
 import { clusterAtom } from 'state/clusterAtom';
 import { useAtom, useAtomValue } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
+import {
+  configFeaturesNames,
+  TerminalFeature as TerminalFeatureConfig,
+} from 'state/types';
+import { useFeature } from 'hooks/useFeature';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
+import { DEFAULT_IMAGE, useProvisionTerminal } from './useLaunchTerminal';
+import {
+  readTerminalUserConfig,
+  writeTerminalUserConfig,
+} from './terminalUserConfig';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 
@@ -61,6 +71,17 @@ export function BusolaTerminal({
   const cluster = useAtomValue(clusterAtom);
   const openedOnClusterRef = useRef(cluster?.name);
   const isOnClustersPage = location.pathname === '/clusters';
+
+  const { config } = useFeature<TerminalFeatureConfig>(
+    configFeaturesNames.TERMINAL,
+  );
+  const provision = useProvisionTerminal();
+
+  const stored = readTerminalUserConfig();
+  const initialImage = stored.image ?? config?.image ?? DEFAULT_IMAGE;
+  const initialEntrypoint = stored.entrypoint ?? '/bin/bash';
+  const [image, setImage] = useState(initialImage);
+  const [entrypoint, setEntrypoint] = useState(initialEntrypoint);
 
   useEffect(() => {
     disconnectRef.current = disconnect;
@@ -211,7 +232,36 @@ export function BusolaTerminal({
           </div>
         }
       >
-        <div ref={termDOM} className="terminal-content"></div>
+        <>
+          {sessionInfo.status === 'idle' ? (
+            <form
+              className="terminal-config-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                writeTerminalUserConfig({ image, entrypoint });
+                provision(image, entrypoint);
+              }}
+            >
+              <label>
+                {t('terminal.config.image-label')}
+                <input
+                  value={image}
+                  onChange={(e) => setImage(e.target.value)}
+                />
+              </label>
+              <label>
+                {t('terminal.config.entrypoint-label')}
+                <input
+                  value={entrypoint}
+                  onChange={(e) => setEntrypoint(e.target.value)}
+                />
+              </label>
+              <button type="submit">{t('terminal.config.start')}</button>
+            </form>
+          ) : (
+            <div ref={termDOM} className="terminal-content"></div>
+          )}
+        </>
       </Card>
     </div>
   );

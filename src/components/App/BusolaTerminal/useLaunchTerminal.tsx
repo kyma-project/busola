@@ -1,6 +1,7 @@
 import { createHeaders } from 'shared/hooks/BackendAPI/createHeaders';
 import {
   generateTerminalPodName,
+  parseEntrypoint,
   provisionPod,
 } from 'components/App/BusolaTerminal/provisionPod';
 import { FetchFn, useFetch } from 'shared/hooks/BackendAPI/useFetch';
@@ -14,98 +15,95 @@ import { clusterAtom } from 'state/clusterAtom';
 import { ssoDataAtom } from 'state/ssoDataAtom';
 import { SetStateAction, useCallback, useRef } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
-import { useFeature } from 'hooks/useFeature';
-import {
-  configFeaturesNames,
-  TerminalFeature as TerminalFeatureConfig,
-} from 'state/types';
 import { showTerminalAtom } from 'state/showTerminalAtom';
 
-const DEFAULT_IMAGE =
+export const DEFAULT_IMAGE =
   'europe-docker.pkg.dev/kyma-project/prod/busola-dev-toolbox:latest';
 
 export const TERMINAL_NAMESPACE_NAME = 'busola-terminal';
 export const TERMINAL_CONTAINER_NAME = 'dev-toolbox';
-export const TERMINAL_COMMAND = 'bash';
 
-export function useLaunchTerminal() {
-  const { config } = useFeature<TerminalFeatureConfig>(
-    configFeaturesNames.TERMINAL,
-  );
+export function useLaunchTerminal(): () => void {
   const [showTerminal, setShowTerminal] = useAtom(showTerminalAtom);
+  const [sessionInfo] = useAtom(terminalSessionAtom);
+
+  return useCallback(() => {
+    if (showTerminal.isOpen) {
+      // Terminal will be closed, abort and deprovision the active session
+      sessionInfo.abortController?.abort();
+      sessionInfo.deprovisionPod();
+    }
+    setShowTerminal((prev) => ({ ...prev, isOpen: !prev.isOpen }));
+  }, [showTerminal.isOpen, sessionInfo, setShowTerminal]);
+}
+
+export function useProvisionTerminal(): (
+  image: string,
+  entrypoint: string,
+) => void {
   const authData = useAtomValue(authDataAtom);
   const cluster = useAtomValue(clusterAtom);
   const ssoData = useAtomValue(ssoDataAtom);
   const fetchFn = useFetch();
-  const [sessionInfo, setSessionInfo] = useAtom(terminalSessionAtom);
+  const [, setSessionInfo] = useAtom(terminalSessionAtom);
   const abortCtrlRef = useRef<AbortController | null>(null);
 
-  return useCallback(() => {
-    setShowTerminal((prev) => ({ ...prev, isOpen: !prev.isOpen }));
+  return useCallback(
+    (image: string, entrypoint: string) => {
+      // cancel any in-progress provision
+      abortCtrlRef.current?.abort();
+      abortCtrlRef.current = null;
 
-    //cancel previous pod provision
-    abortCtrlRef.current?.abort();
-    abortCtrlRef.current = null;
+      (async () => {
+        const clusterServer =
+          cluster?.currentContext?.cluster?.cluster?.server ?? '';
 
-    if (showTerminal.isOpen) {
-      // Terminal will be closed, there is no need to provision new pod
-      sessionInfo.abortController?.abort();
-      sessionInfo.deprovisionPod();
-      return;
-    }
-
-    (async () => {
-      const clusterServer =
-        cluster?.currentContext?.cluster?.cluster?.server ?? '';
-
-      const image: string = config?.image ?? DEFAULT_IMAGE;
-
-      const abortController = new AbortController();
-      abortCtrlRef.current = abortController;
-      const authHeaders = new Headers(
-        createHeaders(authData, cluster, ssoData),
-      );
-      const credential =
-        authHeaders.get('X-K8s-Authorization')?.replace('Bearer ', '') ??
-        authHeaders.get('X-Client-Certificate-Data') ??
-        '';
-      const podName = await generateTerminalPodName(clusterServer, credential);
-      await createBusolaTerminalPod(
-        fetchFn,
-        setSessionInfo,
-        image,
-        podName,
-        TERMINAL_NAMESPACE_NAME,
-        TERMINAL_CONTAINER_NAME,
-        abortController,
-      );
-    })()
-      .catch((err) => {
-        if ((err as Error)?.name === 'AbortError') {
-          console.warn('Aborting provisioning of Terminal pod');
-          return;
-        }
-        setSessionInfo((prev) => ({
-          ...prev,
-          status: 'idle',
-          errorMessage: String(err),
-        }));
-        throw err;
-      })
-      .finally(() => {
-        abortCtrlRef.current = null;
-      });
-  }, [
-    authData,
-    cluster,
-    config?.image,
-    fetchFn,
-    sessionInfo,
-    setSessionInfo,
-    setShowTerminal,
-    showTerminal.isOpen,
-    ssoData,
-  ]);
+        const abortController = new AbortController();
+        abortCtrlRef.current = abortController;
+        const authHeaders = new Headers(
+          createHeaders(authData, cluster, ssoData),
+        );
+        const credential =
+          authHeaders.get('X-K8s-Authorization')?.replace('Bearer ', '') ??
+          authHeaders.get('X-Client-Certificate-Data') ??
+          '';
+        // Normalize entrypoint once so the hash and the pod command stay in sync
+        const command = parseEntrypoint(entrypoint);
+        const podName = await generateTerminalPodName(
+          clusterServer,
+          credential,
+          image,
+          command.join(' '),
+        );
+        await createBusolaTerminalPod(
+          fetchFn,
+          setSessionInfo,
+          image,
+          podName,
+          command,
+          TERMINAL_NAMESPACE_NAME,
+          TERMINAL_CONTAINER_NAME,
+          abortController,
+        );
+      })()
+        .catch((err) => {
+          if ((err as Error)?.name === 'AbortError') {
+            console.warn('Aborting provisioning of Terminal pod');
+            return;
+          }
+          setSessionInfo((prev) => ({
+            ...prev,
+            status: 'idle',
+            errorMessage: String(err),
+          }));
+          throw err;
+        })
+        .finally(() => {
+          abortCtrlRef.current = null;
+        });
+    },
+    [authData, cluster, fetchFn, setSessionInfo, ssoData],
+  );
 }
 
 async function createBusolaTerminalPod(
@@ -113,6 +111,7 @@ async function createBusolaTerminalPod(
   setSession: (update: SetStateAction<TerminalSessionState>) => void,
   image: string,
   podName: string,
+  command: string[],
   namespace: string,
   containerName: string,
   abortController: AbortController,
@@ -122,7 +121,7 @@ async function createBusolaTerminalPod(
     podName: podName,
     container: containerName,
     namespace,
-    command: TERMINAL_COMMAND,
+    command: command.join(' '),
     abortController,
     status: 'provisioning',
     deprovisionPod: deprovisionPod(fetchFn, namespace, podName, setSession),
@@ -133,6 +132,7 @@ async function createBusolaTerminalPod(
       fetchFn,
       podName,
       image,
+      command,
       namespace,
       containerName,
       abortController,
