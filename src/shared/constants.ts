@@ -1,5 +1,8 @@
 export const EMPTY_TEXT_PLACEHOLDER = '-';
 
+// The overview shows no changes made by the user, so it can refresh slower
+export const CLUSTER_OVERVIEW_POLLING_INTERVAL = 10000;
+
 export type ResourceTypeWithAliases = {
   resourceType: string;
   aliases: string[];
