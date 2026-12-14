@@ -152,7 +152,7 @@ export function PodDetails({
     );
   };
 
-  const ExecIntoPod = (resource: Record<any, any>) => (
+  const ExecIntoPod = (resource: Record<string, any>) => (
     <PodExecDialog
       open={execDialogOpen}
       close={() => setExecDialogOpen(false)}

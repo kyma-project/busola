@@ -11,7 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Label } from 'shared/ResourceForm/components/Label';
 import { useState } from 'react';
-import { useSetAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { ConnectionType, terminalSessionAtom } from 'state/terminalSessionAtom';
 import InputType from '@ui5/webcomponents/dist/types/InputType.js';
 import { useEventListener } from 'hooks/useEventListener';
@@ -32,7 +32,7 @@ export function PodExecDialog({
   launchTerminal,
   podResource,
 }: PodExecDialogProps) {
-  const setTerminalSession = useSetAtom(terminalSessionAtom);
+  const [terminalSession, setTerminalSession] = useAtom(terminalSessionAtom);
   const { t } = useTranslation();
   const containersNames = podResource.spec.containers.map(
     (container: { name: any }) => container.name,
@@ -63,6 +63,7 @@ export function PodExecDialog({
           <Button
             onClick={() => {
               const { cmd, args } = parseUserInputIntCommandLib(command);
+              terminalSession.deprovisionPod();
               setTerminalSession({
                 status: 'attach',
                 abortController: null,
