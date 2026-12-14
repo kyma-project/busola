@@ -19,17 +19,35 @@ permissions:
   contents: read # This is required for actions/checkout
 
 jobs:
-  # PR: standard, self-contained Docker build. The image is built locally to
-  # verify the Dockerfile and is not pushed to any registry.
+  # PR: build without image-builder. The image is uploaded as an artifact and
+  # pushed to GHCR by publish-pr-images.yml.
   build-image:
     name: Build Image
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build Busola dev toolbox image
         shell: bash
-        run: docker build -t busola-dev-toolbox:pr-${{ github.sha }} -f Dockerfile.dev-toolbox .
+        env:
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          docker buildx build -f Dockerfile.dev-toolbox \
+            --platform linux/amd64,linux/arm64 \
+            --provenance=false \
+            --label org.opencontainers.image.source="${SOURCE}" \
+            --annotation index:org.opencontainers.image.source="${SOURCE}" \
+            --output type=oci,dest=image.tar .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-image
+          path: image.tar
+          retention-days: 1
+          compression-level: 0
 
   # Post-merge (push to main): publish via image-builder.
   build-dev-toolbox-image:

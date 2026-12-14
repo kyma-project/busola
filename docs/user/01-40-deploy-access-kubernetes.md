@@ -94,11 +94,11 @@ Follow these steps to deploy Busola in a Kubernetes cluster:
 5. Run the following command from the Busola root folder:
 
    ```bash
-   (cd resources/base && kustomize edit set image busola="europe-docker.pkg.dev/kyma-project/dev/busola-web:PR-${PR_NUMBER}" && cd ../ && kustomize build base/ | kubectl apply --namespace "${NAMESPACE}" -f- )
+   (cd resources/base && kustomize edit set image busola="ghcr.io/kyma-project/busola/busola-web:PR-${PR_NUMBER}" && cd ../ && kustomize build base/ | kubectl apply --namespace "${NAMESPACE}" -f- )
    ```
 
 > [!NOTE]
-> If there are any changes in your PR, the image should be automatically updated in your cluster. If you don't see the latest changes, make sure that the image job has finished. Then, go to your namespace, and in **Deployments**, select the restart button next to the image you want to update.
+> If there are any changes in your PR, the image should be automatically updated in your cluster. If you don't see the latest changes, make sure that the **PR image / busola-web** check on the pull request has passed. Then, go to your namespace, and in **Deployments**, select the restart button next to the image you want to update.
 
 <!-- tabs:end -->
 
