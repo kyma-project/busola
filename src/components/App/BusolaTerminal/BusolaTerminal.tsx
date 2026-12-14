@@ -17,10 +17,7 @@ import { useFeature } from 'hooks/useFeature';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
 import { DEFAULT_IMAGE, useProvisionTerminal } from './useLaunchTerminal';
-import {
-  readTerminalUserConfig,
-  writeTerminalUserConfig,
-} from './terminalUserConfig';
+import { TerminalSettingsDialog } from './TerminalSettingsDialog';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 
@@ -77,15 +74,20 @@ export function BusolaTerminal({
   );
   const provision = useProvisionTerminal();
 
-  const stored = readTerminalUserConfig();
-  const initialImage = stored.image ?? config?.image ?? DEFAULT_IMAGE;
-  const initialEntrypoint = stored.entrypoint ?? '/bin/bash';
-  const [image, setImage] = useState(initialImage);
-  const [entrypoint, setEntrypoint] = useState(initialEntrypoint);
+  const defaultImage = config?.image ?? DEFAULT_IMAGE;
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
     disconnectRef.current = disconnect;
   }, [disconnect]);
+
+  // When there is no active session (fresh open, or after the session ends),
+  // surface the settings popup so the user can configure and start a terminal.
+  useEffect(() => {
+    if (sessionInfo.status === 'idle') {
+      setIsSettingsOpen(true);
+    }
+  }, [sessionInfo.status]);
 
   useEffect(() => {
     if (cluster?.name !== openedOnClusterRef.current || isOnClustersPage) {
@@ -199,6 +201,13 @@ export function BusolaTerminal({
             <div>
               <Button
                 design="Transparent"
+                accessibleName="settings-terminal"
+                icon="action-settings"
+                tooltip={t('terminal.config.title')}
+                onClick={() => setIsSettingsOpen(true)}
+              />
+              <Button
+                design="Transparent"
                 accessibleName="full-screen-terminal"
                 icon={
                   showTerminal.isFullscreen ? 'exit-full-screen' : 'full-screen'
@@ -232,37 +241,15 @@ export function BusolaTerminal({
           </div>
         }
       >
-        <>
-          {sessionInfo.status === 'idle' ? (
-            <form
-              className="terminal-config-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                writeTerminalUserConfig({ image, entrypoint });
-                provision(image, entrypoint);
-              }}
-            >
-              <label>
-                {t('terminal.config.image-label')}
-                <input
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                />
-              </label>
-              <label>
-                {t('terminal.config.entrypoint-label')}
-                <input
-                  value={entrypoint}
-                  onChange={(e) => setEntrypoint(e.target.value)}
-                />
-              </label>
-              <button type="submit">{t('terminal.config.start')}</button>
-            </form>
-          ) : (
-            <div ref={termDOM} className="terminal-content"></div>
-          )}
-        </>
+        <div ref={termDOM} className="terminal-content"></div>
       </Card>
+      {isSettingsOpen && (
+        <TerminalSettingsDialog
+          defaultImage={defaultImage}
+          onStart={provision}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }

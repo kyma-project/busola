@@ -1560,9 +1560,10 @@ terminal:
     open: Open Terminal
     title: Try the terminal
   config:
-    entrypoint-label: Entrypoint
-    image-label: Image
-    start: Start
+    entrypoint-label: 'Entrypoint:'
+    image-label: 'Image:'
+    start: Apply and Restart
+    title: Terminal Settings
   messages:
     closed: Connection closed.
     connected: Connected to terminal.
