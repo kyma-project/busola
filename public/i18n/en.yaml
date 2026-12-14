@@ -1570,6 +1570,7 @@ terminal:
     connected: Connected to terminal.
     connection-error: WebSocket connection error.
     connection-lost: Connection lost, reconnecting to Busola backend...
+    exec-connection-lost-error: Connection lost. Rerun your last command.
     reconnect-failed: All attempts to reconnect failed.
     reconnecting: Reconnecting in {{delay}}s... Attempts [{{current}} of {{max}}]
     unknown-error: Unknown error.

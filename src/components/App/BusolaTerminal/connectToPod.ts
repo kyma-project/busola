@@ -156,14 +156,23 @@ export async function connectToPod({
     const isUnexpectedDrop =
       event.code !== 1000 && event.code !== 1005 && !event.reason;
     if (isUnexpectedDrop) {
-      term.write(
-        terminalSystemMessage(
-          COLOR_WARNING,
-          t('terminal.messages.connection-lost'),
-        ),
-      );
-      setSession((prev) => ({ ...prev, status: 'reconnecting' }));
-      scheduleReconnect(term);
+      if (connectionType === ConnectionType.Exec) {
+        term.write(
+          terminalSystemMessage(
+            COLOR_WARNING,
+            t('terminal.messages.exec-connection-lost-error'),
+          ),
+        );
+      } else {
+        term.write(
+          terminalSystemMessage(
+            COLOR_WARNING,
+            t('terminal.messages.connection-lost'),
+          ),
+        );
+        setSession((prev) => ({ ...prev, status: 'reconnecting' }));
+        scheduleReconnect(term);
+      }
     } else {
       setSession((prev) => ({ ...prev, status: 'idle' }));
       if (event.reason) {
