@@ -214,6 +214,7 @@ export const COMMUNITY_MODULES_POLLING_INTERVAL = 5000; // 5 seconds
 export const useGetInstalledNotInstalledModules = (
   moduleTemplates: ModuleTemplateListType,
   moduleTemplatesLoading?: boolean,
+  pollingInterval = COMMUNITY_MODULES_POLLING_INTERVAL,
 ): {
   installed: ModuleTemplateListType;
   notInstalled: ModuleTemplateListType;
@@ -230,7 +231,7 @@ export const useGetInstalledNotInstalledModules = (
     (module: ModuleTemplateType) => module?.spec?.manager ?? null,
     'manager',
     moduleTemplatesLoading,
-    COMMUNITY_MODULES_POLLING_INTERVAL,
+    pollingInterval,
   );
 
   return useMemo(() => {

@@ -8,8 +8,8 @@ import {
   ModuleTemplateType,
 } from './support';
 
-export function useKymaModulesQuery() {
-  const kyma = useKymaQuery() as {
+export function useKymaModulesQuery(pollingInterval?: number) {
+  const kyma = useKymaQuery(pollingInterval) as {
     data: { status: { modules: KymaResourceStatusModuleType[] } } | null;
     loading: boolean;
     error: Error | null;
@@ -21,7 +21,7 @@ export function useKymaModulesQuery() {
   };
 }
 
-export function useKymaQuery() {
+export function useKymaQuery(pollingInterval = 3000) {
   const {
     data: kymaResources,
     loading: loadingKymaResources,
@@ -48,7 +48,7 @@ export function useKymaQuery() {
     loading: loadingKyma,
     error: errorKyma,
   } = useGet(kymaResourceUrl, {
-    pollingInterval: 3000,
+    pollingInterval,
     skip: !!(!resourceName || errorKymaResources),
   });
 
@@ -60,11 +60,14 @@ export function useKymaQuery() {
   };
 }
 
-export function useModuleTemplatesQuery({ skip = false }) {
+export function useModuleTemplatesQuery({
+  skip = false,
+  pollingInterval = 3000,
+}) {
   const modulesResourceUrl = `/apis/operator.kyma-project.io/v1beta2/moduletemplates`;
 
   const { data, loading } = useGet(modulesResourceUrl, {
-    pollingInterval: 3000,
+    pollingInterval,
     skip: skip,
   }) as {
     data: { items: ModuleTemplateType[] } | null;
@@ -88,11 +91,14 @@ export function useExternalCommunityModulesQuery() {
   return { data, loading, error };
 }
 
-export function useModulesReleaseQuery({ skip = false }) {
+export function useModulesReleaseQuery({
+  skip = false,
+  pollingInterval = 3000,
+}) {
   const modulesReleaseMetaResourceUrl = `/apis/operator.kyma-project.io/v1beta2/modulereleasemetas`;
 
   const { data, loading } = useGet(modulesReleaseMetaResourceUrl, {
-    pollingInterval: 3000,
+    pollingInterval,
     skip: skip,
   }) as { data: ModuleReleaseMetaListType | null; loading: boolean };
 
