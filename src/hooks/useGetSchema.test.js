@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import {
+  addWorkerListener,
+  addWorkerErrorListener,
+} from 'components/App/resourceSchemas/resourceSchemaWorkerApi';
+import { useGetResourceSchemas } from 'hooks/useGetSchema';
 
 // setupTests.js mocks this module globally as empty; test the real hook here.
 vi.unmock('hooks/useGetSchema');
@@ -20,12 +25,6 @@ vi.mock('state/schemaWorkerStatusAtom', async () => {
     }),
   };
 });
-
-import {
-  addWorkerListener,
-  addWorkerErrorListener,
-} from 'components/App/resourceSchemas/resourceSchemaWorkerApi';
-import { useGetResourceSchemas } from 'hooks/useGetSchema';
 
 const resources = {
   pod: { group: '', version: 'v1', kind: 'Pod' },
