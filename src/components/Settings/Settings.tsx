@@ -23,13 +23,22 @@ import ResourceValidationSettings from './ResourceValidation/ResourceValidationS
 import OtherSettings from './OtherSettings';
 import ProtectedSettings from './ProtectedSettings';
 import ThemeChooser from './ThemeChooser';
-
-import './Settings.scss';
 import EditViewSettings from './EditViewSettings';
 import BannerSettings from './BannerSettings';
+import { TerminalSettings } from './TerminalSettings';
+import './Settings.scss';
+import {
+  DEFAULT_IMAGE,
+  useProvisionTerminal,
+} from 'components/App/BusolaTerminal/useLaunchTerminal';
+import { configFeaturesNames, TerminalFeature } from 'state/types';
+import { useFeature } from 'hooks/useFeature';
 
 export function Settings() {
   const { t } = useTranslation();
+  const { config } = useFeature<TerminalFeature>(configFeaturesNames.TERMINAL);
+  const provision = useProvisionTerminal();
+  const defaultImage = config?.image ?? DEFAULT_IMAGE;
   const [isModalOpen, setModalOpen] = useAtom(isSettingsOpenAtom);
   const listRef = useRef<ListDomRef>(null);
   const [tabId, setTabId] = useState(1);
@@ -63,6 +72,18 @@ export function Settings() {
         />
       ),
       id: 2,
+    },
+    {
+      title: t('settings.terminal.title'),
+      icon: (
+        <Icon
+          style={{ margin: 'auto' }}
+          name="command-line-interfaces"
+          accessibleName={t('settings.terminal.title')}
+          className="bsl-icon-xl"
+        />
+      ),
+      id: 4,
     },
     {
       title: t('settings.general.title'),
@@ -134,6 +155,9 @@ export function Settings() {
               </Form>
             </Tab>
           </TabContainer>
+        </VerticalTabs.Content>
+        <VerticalTabs.Content id={4}>
+          <TerminalSettings defaultImage={defaultImage} onStart={provision} />
         </VerticalTabs.Content>
         <VerticalTabs.Content id={3}>
           <TabContainer

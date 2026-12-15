@@ -19,15 +19,6 @@ vi.mock('./useLaunchTerminal', () => ({
   useLaunchTerminal: () => vi.fn(),
 }));
 
-// The dialog itself is covered by TerminalSettingsDialog.test.tsx; here we only
-// care whether BusolaTerminal mounts it (i.e. the settings popup is open).
-vi.mock('./TerminalSettingsDialog', () => ({
-  TerminalSettingsDialog: (props: { defaultImage: string }) => {
-    settingsDialogProps.push(props);
-    return <div data-testid="terminal-settings-dialog" />;
-  },
-}));
-
 vi.mock('@xterm/xterm', () => ({
   Terminal: vi.fn(function () {
     return {
