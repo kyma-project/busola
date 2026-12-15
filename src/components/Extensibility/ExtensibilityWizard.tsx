@@ -28,6 +28,7 @@ import {
   OPERATION_STATE_SUCCEEDED,
 } from 'resources/Namespaces/YamlUpload/YamlUploadDialog';
 import { YamlResourcesList } from 'resources/Namespaces/YamlUpload/YamlResourcesList';
+import { parseYamlResources } from 'resources/Namespaces/YamlUpload/helpers';
 import { Spinner } from 'shared/components/Spinner/Spinner';
 
 import widgets from './components-form';
@@ -47,12 +48,6 @@ import { prepareRules } from './helpers/prepareRules';
 import './ExtensibilityWizard.scss';
 import { useGetWizard } from './useGetWizard';
 import { WizardButtons } from 'shared/components/WizardButtons/WizardButtons';
-
-// TODO extract this as a helper
-const isK8sResource = (resource: Record<string, any>) => {
-  if (!resource) return true;
-  return resource.apiVersion && resource.kind && resource.metadata;
-};
 
 type ExtensibilityWizardCoreProps = {
   resource?: Record<string, any>;
@@ -180,35 +175,24 @@ export function ExtensibilityWizardCore({
   }, [resources, setVar]);
 
   useEffect(() => {
-    // TODO common yaml parser with YamlUpload
-    try {
-      settingUploadState(OPERATION_STATE_INITIAL, setUploadState);
+    settingUploadState(OPERATION_STATE_INITIAL, setUploadState);
 
-      const files = jsyaml.loadAll(yaml);
-      if (files.some((file) => typeof file !== 'object')) {
-        settingError(t('clusters.wizard.not-an-object'), setError);
-      } else if (
-        files.some((file) => !isK8sResource(file as Record<string, any>))
-      ) {
-        settingError(t('upload-yaml.messages.not-a-k8s-resource'), setError);
-      } else {
-        settingResourcesWithStatuses(
-          files.map((resource) => {
-            return { value: resource };
-          }) as any,
-          setResourcesWithStatuses,
-        );
-
-        settingError(null, setError);
-      }
-    } catch (err) {
-      const message = (err as Error)?.message;
-      const newlineIndex = message.indexOf('\n');
-      settingError(
-        newlineIndex === -1 ? message : message.substring(0, newlineIndex),
-        setError,
-      );
+    const result = parseYamlResources(yaml);
+    if (result.error !== undefined) {
+      settingError(result.error, setError);
       settingResourcesWithStatuses([], setResourcesWithStatuses);
+    } else if (result.errorKey) {
+      settingError(t(result.errorKey), setError);
+    } else {
+      const files = (result.files ?? []) as Record<string, any>[];
+      settingResourcesWithStatuses(
+        files.map((resource) => {
+          return { value: resource };
+        }) as any,
+        setResourcesWithStatuses,
+      );
+
+      settingError(null, setError);
     }
   }, [yaml, t, resourceInitial]);
 
