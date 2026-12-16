@@ -1527,8 +1527,13 @@ settings:
     title: Other
     total-items: '{{itemsCount}} items'
   terminal:
-    command-label: 'Default Command:'
-    image-label: 'Default Image:'
+    command-label: Default Command
+    general: General
+    image-description-warning: Busola provided image with basic safe tools to run, you can change it at your own risk
+    image-label: Default Image
+    inactivity-timeout: Inactivity Timeout
+    pod-attach: Pod Attach
+    pod-exec: Pod Exec
     title: Terminal
   theme: Theme
 stateful-sets:

@@ -5,3 +5,15 @@
   padding: 0 !important;
   list-style-type: none;
 }
+
+.input-pair-element {
+  width: calc(50% - 0.25rem);
+
+  &:first-child {
+    margin-right: 0.5rem;
+  }
+}
+
+.input-with-hint {
+  width: calc(100% - 2.5rem);
+}

@@ -1,21 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form, Input } from '@ui5/webcomponents-react';
-import {
-  readTerminalUserConfig,
-  writeTerminalUserConfig,
-} from 'components/App/BusolaTerminal/terminalUserConfig';
-import './TerminalSettings.scss';
+import { readTerminalUserConfig } from 'components/App/BusolaTerminal/terminalUserConfig';
+import { HintButton } from 'shared/components/HintButton/HintButton';
 import { FormField } from 'shared/ResourceForm/components/FormField';
+import { DEFAULT_ENTRYPOINT } from 'components/App/BusolaTerminal/useLaunchTerminal';
 
-const DEFAULT_ENTRYPOINT = '/bin/bash';
-
-export function TerminalSettings({
+export function TerminalPodAttachSettings({
   defaultImage,
-  onStart,
 }: {
   defaultImage: string;
-  onStart: (image: string, entrypoint: string) => void;
 }) {
   const { t } = useTranslation();
   const stored = readTerminalUserConfig();
@@ -23,28 +17,31 @@ export function TerminalSettings({
   const [entrypoint, setEntrypoint] = useState(
     stored.entrypoint ?? DEFAULT_ENTRYPOINT,
   );
-
-  const handleChange = () => {
-    writeTerminalUserConfig({ image, entrypoint });
-    onStart(image, entrypoint);
-  };
+  const [showTitleDescription, setShowTitleDescription] = useState(false);
 
   return (
     <Form labelSpan="S12 M4 L4 XL4" layout="S1 M1 L1 XL1">
       <FormField
         label={t('settings.terminal.image-label')}
         input={(props) => (
-          <Input
-            {...props}
-            type="Text"
-            id="terminal-image"
-            value={image}
-            onInput={(e: Event) => {
-              setImage((e.target as HTMLInputElement).value);
-            }}
-            accessibleName={t('settings.terminal.image-label')}
-            className="full-width"
-          />
+          <>
+            <Input
+              {...props}
+              type="Text"
+              value={image}
+              onInput={(e: Event) => {
+                setImage((e.target as HTMLInputElement).value);
+              }}
+              accessibleName={t('settings.terminal.image-label')}
+              className="full-width"
+            />
+            <HintButton
+              className="sap-margin-begin-tiny"
+              setShowTitleDescription={setShowTitleDescription}
+              showTitleDescription={showTitleDescription}
+              description={t('settings.terminal.image-description-warning')}
+            />
+          </>
         )}
       />
       <FormField
@@ -53,7 +50,6 @@ export function TerminalSettings({
           <Input
             {...props}
             type="Text"
-            id="terminal-entrypoint"
             value={entrypoint}
             onInput={(e: Event) => {
               setEntrypoint((e.target as HTMLInputElement).value);

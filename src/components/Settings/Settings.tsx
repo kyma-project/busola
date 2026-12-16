@@ -25,7 +25,9 @@ import ProtectedSettings from './ProtectedSettings';
 import ThemeChooser from './ThemeChooser';
 import EditViewSettings from './EditViewSettings';
 import BannerSettings from './BannerSettings';
-import { TerminalSettings } from './TerminalSettings';
+import { TerminalGeneralSettings } from './TerminalGeneralSettings';
+import { TerminalPodExecSettings } from './TerminalPodExecSettings';
+import { TerminalPodAttachSettings } from './TerminalPodAttachSettings';
 import './Settings.scss';
 import {
   DEFAULT_IMAGE,
@@ -157,7 +159,26 @@ export function Settings() {
           </TabContainer>
         </VerticalTabs.Content>
         <VerticalTabs.Content id={4}>
-          <TerminalSettings defaultImage={defaultImage} onStart={provision} />
+          <TabContainer
+            tabLayout="Inline"
+            contentBackgroundDesign="Transparent"
+          >
+            <Tab key="terminal-general" text={t('settings.terminal.general')}>
+              <TerminalGeneralSettings
+                defaultImage={defaultImage}
+                onChange={provision}
+              />
+            </Tab>
+            <Tab key="terminal-pod-exec" text={t('settings.terminal.pod-exec')}>
+              <TerminalPodExecSettings />
+            </Tab>
+            <Tab
+              key="terminal-pod-attach"
+              text={t('settings.terminal.pod-attach')}
+            >
+              <TerminalPodAttachSettings defaultImage={defaultImage} />
+            </Tab>
+          </TabContainer>
         </VerticalTabs.Content>
         <VerticalTabs.Content id={3}>
           <TabContainer

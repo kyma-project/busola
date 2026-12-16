@@ -12,6 +12,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
+import { TerminalInfoButton } from './TeminalInfoButton';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 
@@ -176,6 +177,7 @@ export function BusolaTerminal({
               {statusLabel && (
                 <span className="terminal-card__status"> — {statusLabel}</span>
               )}
+              <TerminalInfoButton />
             </Title>
             <div>
               <Button
