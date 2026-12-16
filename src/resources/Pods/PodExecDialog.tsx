@@ -14,7 +14,6 @@ import { useState } from 'react';
 import { useAtom } from 'jotai';
 import { ConnectionType, terminalSessionAtom } from 'state/terminalSessionAtom';
 import InputType from '@ui5/webcomponents/dist/types/InputType.js';
-import { useEventListener } from 'hooks/useEventListener';
 import { parseUserInputIntCommandLib } from 'components/App/BusolaTerminal/helpers';
 
 export type PodExecDialogProps = {
@@ -43,19 +42,11 @@ export function PodExecDialog({
   const podName = podResource.metadata.name;
   const namespace = podResource.metadata.namespace;
 
-  useEventListener(
-    'keydown',
-    (e: Event) => {
-      if ((e as KeyboardEvent).key === 'Escape') {
-        close();
-        e.stopPropagation();
-      }
-    },
-    [],
-    { capture: true }, // capture to not propagate further
-  );
   return (
     <Dialog
+      onClose={() => {
+        close();
+      }}
       headerText={t('terminal.exec.title')}
       open={open}
       footer={
