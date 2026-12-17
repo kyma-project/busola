@@ -1491,6 +1491,8 @@ settings:
         description: Optimized contrast and accessibility for dark environments
         title: High-Contrast White
     title: Appearance
+  buttons:
+    restore: Restore Defaults
   general:
     description: Cluster interaction, resource validation
     disableResourceProtection: Allow for modification of protected resources

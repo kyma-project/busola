@@ -1,40 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Form, Input, Option, Select } from '@ui5/webcomponents-react';
-import {
-  readTerminalUserConfig,
-  writeTerminalUserConfig,
-} from 'components/App/BusolaTerminal/terminalUserConfig';
+import { Button, Form, Input, Option, Select } from '@ui5/webcomponents-react';
 import { FormField } from 'shared/ResourceForm/components/FormField';
 import { HintButton } from 'shared/components/HintButton/HintButton';
+import './TerminalGeneralSettings.scss';
 
-const DEFAULT_ENTRYPOINT = '/bin/bash';
-const DEFAULT_INACTIVITY_TIMEOUT = 5;
 const TIME_UNITS = ['minute', 'hour', 'day', 'month', 'year'];
 
 export function TerminalGeneralSettings({
-  defaultImage,
-  onChange,
+  image,
+  entrypoint,
+  inactivityTimeout,
+  setImage,
+  setEntrypoint,
+  setInactivityTimeout,
+  restoreDefaults,
 }: {
-  defaultImage: string;
-  onChange: (image: string, entrypoint: string) => void;
+  image: string;
+  entrypoint: string;
+  inactivityTimeout: string;
+  setImage: (image: string) => void;
+  setEntrypoint: (entrypoint: string) => void;
+  setInactivityTimeout: (inactivityTimeout: string) => void;
+  restoreDefaults: () => void;
 }) {
   const { t } = useTranslation();
-  const stored = readTerminalUserConfig();
-  const [image, setImage] = useState(stored.image ?? defaultImage);
-  const [entrypoint, setEntrypoint] = useState(
-    stored.entrypoint ?? DEFAULT_ENTRYPOINT,
-  );
-  const [inactivityTimeout, setInactivityTimeout] = useState(
-    DEFAULT_INACTIVITY_TIMEOUT,
-  );
-  const [showTitleDescription, setShowTitleDescription] = useState(false);
-
-  useEffect(() => {
-    writeTerminalUserConfig({ image, entrypoint });
-    onChange(image, entrypoint);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [image, entrypoint]);
+  const [showImageDescription, setShowImageDescription] = useState(false);
 
   return (
     <Form labelSpan="S12 M4 L4 XL4" layout="S1 M1 L1 XL1">
@@ -54,8 +45,8 @@ export function TerminalGeneralSettings({
             />
             <HintButton
               className="sap-margin-begin-tiny"
-              setShowTitleDescription={setShowTitleDescription}
-              showTitleDescription={showTitleDescription}
+              setShowTitleDescription={setShowImageDescription}
+              showTitleDescription={showImageDescription}
               description={t('settings.terminal.image-description-warning')}
             />
           </>
@@ -85,9 +76,7 @@ export function TerminalGeneralSettings({
               type="Number"
               value={inactivityTimeout}
               onInput={(e: Event) => {
-                setInactivityTimeout(
-                  Number((e.target as HTMLInputElement).value),
-                );
+                setInactivityTimeout((e.target as HTMLInputElement).value);
               }}
               accessibleName={t('settings.terminal.inactivity-timeout')}
               className="input-pair-element"
@@ -95,7 +84,7 @@ export function TerminalGeneralSettings({
             <Select
               {...props}
               className="input-pair-element"
-              onChange={onChange}
+              onChange={(e) => console.log('Time unit changed:', e)}
             >
               {TIME_UNITS.map((time_unit) => (
                 <Option value={time_unit} key={time_unit}>
@@ -106,6 +95,11 @@ export function TerminalGeneralSettings({
           </>
         )}
       />
+      <div className="restore-btn-container">
+        <Button design="Transparent" onClick={restoreDefaults}>
+          {t('settings.buttons.restore')}
+        </Button>
+      </div>
     </Form>
   );
 }

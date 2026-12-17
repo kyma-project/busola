@@ -9,7 +9,10 @@ import {
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAtom } from 'jotai';
-
+import {
+  readTerminalUserConfig,
+  writeTerminalUserConfig,
+} from 'components/App/BusolaTerminal/terminalUserConfig';
 import { useEventListener } from 'hooks/useEventListener';
 import { TabContainer, Tab } from '@ui5/webcomponents-react';
 
@@ -26,11 +29,11 @@ import ThemeChooser from './ThemeChooser';
 import EditViewSettings from './EditViewSettings';
 import BannerSettings from './BannerSettings';
 import { TerminalGeneralSettings } from './TerminalGeneralSettings';
-import { TerminalPodExecSettings } from './TerminalPodExecSettings';
-import { TerminalPodAttachSettings } from './TerminalPodAttachSettings';
 import './Settings.scss';
 import {
+  DEFAULT_ENTRYPOINT,
   DEFAULT_IMAGE,
+  DEFAULT_INACTIVITY_TIMEOUT,
   useProvisionTerminal,
 } from 'components/App/BusolaTerminal/useLaunchTerminal';
 import { configFeaturesNames, TerminalFeature } from 'state/types';
@@ -40,10 +43,18 @@ export function Settings() {
   const { t } = useTranslation();
   const { config } = useFeature<TerminalFeature>(configFeaturesNames.TERMINAL);
   const provision = useProvisionTerminal();
+  const stored = readTerminalUserConfig();
   const defaultImage = config?.image ?? DEFAULT_IMAGE;
   const [isModalOpen, setModalOpen] = useAtom(isSettingsOpenAtom);
   const listRef = useRef<ListDomRef>(null);
   const [tabId, setTabId] = useState(1);
+  const [image, setImage] = useState(stored.image ?? defaultImage);
+  const [entrypoint, setEntrypoint] = useState(
+    stored.entrypoint ?? DEFAULT_ENTRYPOINT,
+  );
+  const [inactivityTimeout, setInactivityTimeout] = useState(
+    stored.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT,
+  );
 
   const tabs = [
     {
@@ -110,6 +121,18 @@ export function Settings() {
     if ((e as KeyboardEvent).key === 'Escape') handleCloseModal();
   };
 
+  const handleSaveTerminalSettings = () => {
+    writeTerminalUserConfig({ image, entrypoint, inactivityTimeout });
+    provision(image, entrypoint, inactivityTimeout);
+    handleCloseModal();
+  };
+
+  const restoreDefaults = () => {
+    setImage(defaultImage);
+    setEntrypoint(DEFAULT_ENTRYPOINT);
+    setInactivityTimeout(DEFAULT_INACTIVITY_TIMEOUT);
+  };
+
   useEventListener('keydown', handleCloseWithEscape);
 
   return (
@@ -122,6 +145,14 @@ export function Settings() {
           design="Footer"
           endContent={
             <>
+              {tabId === 4 && (
+                <Button
+                  design="Emphasized"
+                  onClick={handleSaveTerminalSettings}
+                >
+                  {t('common.buttons.save')}
+                </Button>
+              )}
               <Button design="Transparent" onClick={handleCloseModal}>
                 {t('common.buttons.close')}
               </Button>
@@ -165,18 +196,14 @@ export function Settings() {
           >
             <Tab key="terminal-general" text={t('settings.terminal.general')}>
               <TerminalGeneralSettings
-                defaultImage={defaultImage}
-                onChange={provision}
+                image={image}
+                entrypoint={entrypoint}
+                inactivityTimeout={inactivityTimeout}
+                setImage={setImage}
+                setEntrypoint={setEntrypoint}
+                setInactivityTimeout={setInactivityTimeout}
+                restoreDefaults={restoreDefaults}
               />
-            </Tab>
-            <Tab key="terminal-pod-exec" text={t('settings.terminal.pod-exec')}>
-              <TerminalPodExecSettings />
-            </Tab>
-            <Tab
-              key="terminal-pod-attach"
-              text={t('settings.terminal.pod-attach')}
-            >
-              <TerminalPodAttachSettings defaultImage={defaultImage} />
             </Tab>
           </TabContainer>
         </VerticalTabs.Content>
