@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useGet } from 'shared/hooks/BackendAPI/useGet';
 import { getBytes, getCpus } from 'shared/helpers/resources';
+import { CLUSTER_OVERVIEW_POLLING_INTERVAL } from 'shared/constants';
 
 interface ResourceValues {
   cpu: number;
@@ -71,7 +72,7 @@ export function useNodesQuery(skip = false) {
   const { data: nodeMetrics, loading: metricsLoading } = useGet(
     '/apis/metrics.k8s.io/v1beta1/nodes',
     {
-      pollingInterval: 4000,
+      pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
       skip,
       compareEntireResource: true,
     } as any,
@@ -81,10 +82,13 @@ export function useNodesQuery(skip = false) {
     data: nodes,
     error: nodesError,
     loading: nodesLoading,
-  } = useGet('/api/v1/nodes', { pollingInterval: 5500, skip } as any);
+  } = useGet('/api/v1/nodes', {
+    pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
+    skip,
+  } as any);
 
   const { data: pods } = useGet('/api/v1/pods', {
-    pollingInterval: 10000,
+    pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
     skip,
   } as any);
 

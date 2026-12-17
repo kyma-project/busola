@@ -3,6 +3,8 @@ import parseProtocolHeaders from './protocolHeaderParser.js';
 import { pinoWebSocketLogger } from '../../logging/index.js';
 import { InvalidInputError } from '../errors/errors.js';
 import { WebSocketConnection } from './connection.js';
+import { resolveOrBlockPrivateIpAddress } from '../../utils/network-utils.js';
+import config from '../config/config.js';
 
 function buildRemoteURL(url, remoteURL) {
   const remoteServerAddress = remoteURL.replace('https://', '');
@@ -16,27 +18,68 @@ const baseURLStub = 'https://localhost';
 const webSocketPath = '/backend/ws/';
 
 const handleUpgrade = (webSocketServer) => {
-  return function (req, socket, head) {
+  return async function (req, socket, head) {
     const logger = pinoWebSocketLogger(req);
-    logger.info({ url: req.url }, 'Upgrade Triggered');
+    logger.info('Upgrade Triggered');
+
     const { pathname } = new URL(req.url, baseURLStub);
     if (!pathname.startsWith(webSocketPath)) {
-      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n', () => socket.destroy());
       return;
     }
 
-    let parsedHeaders;
+    let parsedHeaders = {};
     try {
       parsedHeaders = parseProtocolHeaders(
         req.headers['sec-websocket-protocol'],
       );
     } catch (e) {
       if (e instanceof InvalidInputError) {
-        socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+        socket.end('HTTP/1.1 400 Bad Request\r\n\r\n', () => socket.destroy());
       } else {
-        socket.end('HTTP/1.1 500 Internal Server Error\r\n\r\n');
+        socket.end('HTTP/1.1 500 Internal Server Error\r\n\r\n', () =>
+          socket.destroy(),
+        );
         logger.error({ err: e }, 'Error during parsing headers');
       }
+      return;
+    }
+
+    const targetURL = URL.parse(parsedHeaders?.clusterURL || '');
+    if (
+      !targetURL ||
+      (targetURL.protocol !== 'https:' && targetURL.protocol !== 'http:')
+    ) {
+      socket.end(
+        'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+        () => socket.destroy(),
+      );
+      return;
+    }
+    const allowPrivateIps =
+      config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
+
+    const hostname = targetURL.hostname;
+    // remove [,] in ipv6 URL format: https://datatracker.ietf.org/doc/html/rfc2732#section-2
+    const host =
+      hostname.startsWith('[') && hostname.endsWith(']')
+        ? hostname.slice(1, -1)
+        : hostname;
+
+    let allowed = true;
+    if (!allowPrivateIps) {
+      await resolveOrBlockPrivateIpAddress(host, {}, (err, _) => {
+        if (err) {
+          allowed = false;
+          socket.end(
+            'HTTP/1.1 400 Invalid or untrusted link provided.\r\n\r\n',
+            () => socket.destroy(),
+          );
+        }
+      });
+    }
+
+    if (!allowed) {
       return;
     }
 
@@ -72,7 +115,7 @@ export default function registerWebSocket(server) {
     let connection = null;
     req.logger.info('Starting WebSocket connection proxy');
     try {
-      const url = new URL(req.url, 'http://' + req.socket.remoteAddress);
+      const url = new URL(req.url, 'wss://' + req.socket.remoteAddress);
       const remoteURL = buildRemoteURL(url, req.authHeaders.clusterURL);
       req.logger.info('Connecting to:' + remoteURL);
 

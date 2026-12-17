@@ -330,12 +330,12 @@ describe('handleJouleEligibility', () => {
     expect(res2._body).toEqual({ eligible: false, reason: 'unknown' });
   });
 
-  it('returns 500 when the region fetch throws', async () => {
+  it('returns eligible: false (unknown) when the region fetch throws', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')));
     const res = makeMockRes();
     await handleJouleEligibility(makeMockReq(), res);
-    expect(res._status).toBe(500);
-    expect(res._body.eligible).toBe(false);
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({ eligible: false, reason: 'unknown' });
   });
 });
 

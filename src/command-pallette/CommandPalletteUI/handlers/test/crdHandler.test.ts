@@ -44,6 +44,9 @@ function fixContext({
 }
 
 function expectLinkToListToHaveCorrectFixedProps(linkToList: Result) {
+  if (linkToList.type === LOADING_INDICATOR) {
+    throw new Error('Expected a result item, got a loading indicator');
+  }
   expect(linkToList.aliases).toStrictEqual(['crds']);
   expect(linkToList.category).toEqual(
     `configuration.title > ${expectedCRDTitleTranslation}`,
@@ -53,6 +56,9 @@ function expectLinkToListToHaveCorrectFixedProps(linkToList: Result) {
 }
 
 function expectCustomLinkToListHaveProperProps(result: Result, name: string) {
+  if (result.type === LOADING_INDICATOR) {
+    throw new Error('Expected a result item, got a loading indicator');
+  }
   expect(result.category).toEqual(
     `configuration.title > ${expectedCRDTitleTranslation}`,
   );

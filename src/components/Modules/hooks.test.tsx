@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useFetchModuleData, useModulesLiveResources } from './hooks';
 import type { ModuleTemplateType } from './support';
+import { mockPageVisibility } from 'testing/pageVisibility';
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
 import { getDefaultStore, type PrimitiveAtom } from 'jotai';
 import { allNodesAtomSync } from 'state/navigation/allNodesAtom';
@@ -204,6 +205,24 @@ describe('useFetchModuleData', () => {
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(result.current.getItem('module-0', 'east')).toBeDefined();
     expect(result.current.error).toContain('lookup failed');
+  });
+
+  it('does not look up the managers while the tab is hidden', async () => {
+    vi.useFakeTimers();
+    const setVisibility = mockPageVisibility();
+    fetchMock.mockImplementation(async () => Response.json({ items: [] }));
+    renderPolling(templates);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fetchMock.mockClear();
+
+    setVisibility('hidden');
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    setVisibility('visible');
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
   });
 
   it('reports a shared failure for each affected template and keeps successful results', async () => {

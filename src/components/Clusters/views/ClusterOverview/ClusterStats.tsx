@@ -1,6 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGetList } from 'shared/hooks/BackendAPI/useGet';
+import { CLUSTER_OVERVIEW_POLLING_INTERVAL } from 'shared/constants';
 
 import { Title } from '@ui5/webcomponents-react';
 import { CountingCard } from 'shared/components/CountingCard/CountingCard';
@@ -51,13 +52,13 @@ export default function ClusterStats({
   }
 
   const { data: deploymentsData } = useGetList()('/apis/apps/v1/deployments', {
-    pollingInterval: 3200,
+    pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
   } as any) as { data: Record<string, any>[] | null };
 
   const { data: persistentVolumesData } = useGetList()(
     '/api/v1/persistentvolumes',
     {
-      pollingInterval: 3200,
+      pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
     } as any,
   ) as { data: { spec?: { capacity?: { storage?: string } } }[] | null };
 
@@ -73,17 +74,17 @@ export default function ClusterStats({
   }, [persistentVolumesData]);
 
   const { data: daemonsetsData } = useGetList()('/apis/apps/v1/daemonsets', {
-    pollingInterval: 3200,
+    pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
   } as any) as { data: Record<string, any>[] | null };
   const { data: statefulsetsData } = useGetList()(
     '/apis/apps/v1/statefulsets',
     {
-      pollingInterval: 3200,
+      pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
     } as any,
   ) as { data: Record<string, any>[] | null };
 
   const { data: servicesData } = useGetList()('/api/v1/services', {
-    pollingInterval: 3200,
+    pollingInterval: CLUSTER_OVERVIEW_POLLING_INTERVAL,
   } as any) as { data: { spec?: { type?: string } }[] | null };
 
   const loadbalancerNumber = useMemo(() => {
