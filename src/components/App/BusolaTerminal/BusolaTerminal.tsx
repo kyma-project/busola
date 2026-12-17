@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Terminal } from '@xterm/xterm';
@@ -12,6 +12,16 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
+import { useInactivityTimeout } from './useInactivityTimeout';
+import {
+  inactivityTimeoutToMs,
+  readTerminalUserConfig,
+} from './terminalUserConfig';
+import {
+  DEFAULT_INACTIVITY_TIMEOUT,
+  DEFAULT_INACTIVITY_TIMEOUT_UNIT,
+} from './useLaunchTerminal';
+import { COLOR_WARNING, terminalSystemMessage } from './connectToPod';
 import { TerminalInfoButton } from './TeminalInfoButton';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
@@ -64,6 +74,29 @@ export function BusolaTerminal({
   const cluster = useAtomValue(clusterAtom);
   const openedOnClusterRef = useRef(cluster?.name);
   const isOnClustersPage = location.pathname === '/clusters';
+  const [termInstance, setTermInstance] = useState<Terminal | null>(null);
+
+  const storedConfig = readTerminalUserConfig();
+  const inactivityTimeoutMs = inactivityTimeoutToMs(
+    storedConfig.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT,
+    storedConfig.inactivityTimeoutUnit ?? DEFAULT_INACTIVITY_TIMEOUT_UNIT,
+  );
+
+  const handleInactivityTimeout = useCallback(() => {
+    termRef.current?.write(
+      terminalSystemMessage(
+        COLOR_WARNING,
+        t('terminal.messages.inactivity-disconnect'),
+      ),
+    );
+    disconnectRef.current();
+  }, [t]);
+
+  useInactivityTimeout(
+    termInstance,
+    inactivityTimeoutMs,
+    handleInactivityTimeout,
+  );
 
   useEffect(() => {
     disconnectRef.current = disconnect;
@@ -99,6 +132,7 @@ export function BusolaTerminal({
           observerRef.current = observer;
           observer.observe(termDOM.current);
         }
+        setTermInstance(termRef.current);
         connect(termRef.current);
         break;
       }
@@ -106,6 +140,7 @@ export function BusolaTerminal({
         const { term, fitAddon } = createXTerm();
         term.open(termDOM.current);
         termRef.current = term;
+        setTermInstance(term);
         connect(term);
         const observer = createResizeObserver(fitAddon, termDOM, setMinHeight);
         observerRef.current = observer;
@@ -139,6 +174,7 @@ export function BusolaTerminal({
       disconnectRef.current();
       termRef.current?.dispose();
       termRef.current = null;
+      setTermInstance(null);
     };
   }, []);
 

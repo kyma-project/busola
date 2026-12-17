@@ -87,7 +87,7 @@ config:
     COMMUNITY_MODULES:
       isEnabled: true
     TERMINAL:
-      isEnabled: true
+      isEnabled: false
       config:
         image: europe-docker.pkg.dev/kyma-project/prod/busola-dev-toolbox:latest
     FORCE_CONFIRM_DELETE:

@@ -6,6 +6,7 @@ import {
   DEFAULT_IMAGE,
   DEFAULT_ENTRYPOINT,
   DEFAULT_INACTIVITY_TIMEOUT,
+  DEFAULT_INACTIVITY_TIMEOUT_UNIT,
 } from 'components/App/BusolaTerminal/useLaunchTerminal';
 import { readTerminalUserConfig } from './terminalUserConfig';
 
@@ -25,7 +26,14 @@ export function TerminalInfoButton() {
           <Label>{t('settings.terminal.command-label')}:</Label>
           <div>{stored.entrypoint ?? DEFAULT_ENTRYPOINT}</div>
           <Label>{t('settings.terminal.inactivity-timeout')}:</Label>
-          <div>{stored.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT}</div>
+          <div>
+            {stored.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT}{' '}
+            {t(
+              `settings.terminal.units.${
+                stored.inactivityTimeoutUnit ?? DEFAULT_INACTIVITY_TIMEOUT_UNIT
+              }`,
+            )}
+          </div>
         </>
       }
       showTitleDescription={showTitleDescription}

@@ -11,17 +11,21 @@ export function TerminalGeneralSettings({
   image,
   entrypoint,
   inactivityTimeout,
+  inactivityTimeoutUnit,
   setImage,
   setEntrypoint,
   setInactivityTimeout,
+  setInactivityTimeoutUnit,
   restoreDefaults,
 }: {
   image: string;
   entrypoint: string;
   inactivityTimeout: string;
+  inactivityTimeoutUnit: string;
   setImage: (image: string) => void;
   setEntrypoint: (entrypoint: string) => void;
   setInactivityTimeout: (inactivityTimeout: string) => void;
+  setInactivityTimeoutUnit: (inactivityTimeoutUnit: string) => void;
   restoreDefaults: () => void;
 }) {
   const { t } = useTranslation();
@@ -84,11 +88,17 @@ export function TerminalGeneralSettings({
             <Select
               {...props}
               className="input-pair-element"
-              onChange={(e) => console.log('Time unit changed:', e)}
+              onChange={(e) =>
+                setInactivityTimeoutUnit(e.detail.selectedOption.value ?? '')
+              }
             >
               {TIME_UNITS.map((time_unit) => (
-                <Option value={time_unit} key={time_unit}>
-                  {time_unit}
+                <Option
+                  value={time_unit}
+                  key={time_unit}
+                  selected={time_unit === inactivityTimeoutUnit}
+                >
+                  {t(`settings.terminal.units.${time_unit}`)}
                 </Option>
               ))}
             </Select>

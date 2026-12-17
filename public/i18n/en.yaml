@@ -1537,6 +1537,12 @@ settings:
     pod-attach: Pod Attach
     pod-exec: Pod Exec
     title: Terminal
+    units:
+      day: day
+      hour: hour
+      minute: minute
+      month: month
+      year: year
   theme: Theme
 stateful-sets:
   description: <0>Stateful Set</0> is used for the management of Pods' deployment and scaling.
@@ -1582,6 +1588,7 @@ terminal:
     connection-error: WebSocket connection error.
     connection-lost: Connection lost, reconnecting to Busola backend...
     exec-connection-lost-error: Connection lost. Rerun your last command.
+    inactivity-disconnect: Terminal disconnected due to inactivity.
     reconnect-failed: All attempts to reconnect failed.
     reconnecting: Reconnecting in {{delay}}s... Attempts [{{current}} of {{max}}]
     unknown-error: Unknown error.
