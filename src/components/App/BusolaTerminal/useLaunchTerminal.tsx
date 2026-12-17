@@ -15,7 +15,10 @@ import { clusterAtom } from 'state/clusterAtom';
 import { ssoDataAtom } from 'state/ssoDataAtom';
 import { SetStateAction, useCallback, useRef } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
+import { useFeature } from 'hooks/useFeature';
+import { configFeaturesNames, TerminalFeature } from 'state/types';
 import { showTerminalAtom } from 'state/showTerminalAtom';
+import { readTerminalUserConfig } from './terminalUserConfig';
 
 export const DEFAULT_IMAGE =
   'europe-docker.pkg.dev/kyma-project/prod/busola-dev-toolbox:latest';
@@ -26,17 +29,27 @@ export const TERMINAL_NAMESPACE_NAME = 'busola-terminal';
 export const TERMINAL_CONTAINER_NAME = 'dev-toolbox';
 
 export function useLaunchTerminal(): () => void {
+  const { config } = useFeature<TerminalFeature>(configFeaturesNames.TERMINAL);
   const [showTerminal, setShowTerminal] = useAtom(showTerminalAtom);
   const [sessionInfo] = useAtom(terminalSessionAtom);
+  const provision = useProvisionTerminal();
 
   return useCallback(() => {
     if (showTerminal.isOpen) {
       // Terminal will be closed, abort and deprovision the active session
       sessionInfo.abortController?.abort();
       sessionInfo.deprovisionPod();
+    } else {
+      // Terminal will be opened, provision a pod with the stored user config,
+      // falling back to the deployment/default values when nothing is stored.
+      const stored = readTerminalUserConfig();
+      provision(
+        stored.image ?? config?.image ?? DEFAULT_IMAGE,
+        stored.entrypoint ?? DEFAULT_ENTRYPOINT,
+      );
     }
     setShowTerminal((prev) => ({ ...prev, isOpen: !prev.isOpen }));
-  }, [showTerminal.isOpen, sessionInfo, setShowTerminal]);
+  }, [showTerminal.isOpen, sessionInfo, setShowTerminal, provision, config]);
 }
 
 export function useProvisionTerminal(): (
