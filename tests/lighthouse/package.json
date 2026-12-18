@@ -9,6 +9,7 @@
     "test:performance": "NODE_OPTIONS='--no-experimental-strip-types' npx playwright test --config=playwright.performance.config.js",
     "test:performance:local": "NODE_OPTIONS='--no-experimental-strip-types' LOCAL=1 npx playwright test --config=playwright.performance.config.js",
     "test:performance:trace": "NODE_OPTIONS='--no-experimental-strip-types' npx playwright test --config=playwright.trace.config.js",
+    "test:user-flow": "NODE_OPTIONS='--no-experimental-strip-types' playwright test --config=performance/comparison/playwright/playwright.config.js",
     "test:unit": "vitest run"
   },
   "devDependencies": {
