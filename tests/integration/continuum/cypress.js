@@ -167,6 +167,32 @@ const submitAccessibilityConcernsToAMP = (
   });
 };
 
+let accessibilityDumpEntries = [];
+
+const dumpAccessibilityConcerns = (label) => {
+  cy.env(['ACC_DUMP_DIR']).then(({ ACC_DUMP_DIR: dumpDir }) => {
+    if (!dumpDir) {
+      return;
+    }
+
+    const concerns = Continuum.getAccessibilityConcerns();
+
+    cy.url({ log: false }).then((url) =>
+      cy.title({ log: false }).then((title) => {
+        accessibilityDumpEntries.push({
+          label: label ?? title,
+          url,
+          title,
+          concerns,
+        });
+        cy.writeFile(`${dumpDir}/concerns.json`, accessibilityDumpEntries, {
+          log: false,
+        });
+      }),
+    );
+  });
+};
+
 Cypress.Commands.add('setUpContinuum', setUpContinuum);
 Cypress.Commands.add('runAllAccessibilityTests', runAllAccessibilityTests);
 Cypress.Commands.add(
@@ -181,3 +207,4 @@ Cypress.Commands.add(
   'submitAccessibilityConcernsToAMP',
   submitAccessibilityConcernsToAMP,
 );
+Cypress.Commands.add('dumpAccessibilityConcerns', dumpAccessibilityConcerns);

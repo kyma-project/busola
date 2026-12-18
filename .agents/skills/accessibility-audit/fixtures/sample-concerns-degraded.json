@@ -1,0 +1,39 @@
+[
+  {
+    "label": "Deployments list",
+    "url": "https://localhost:8080/cluster/local/namespaces/default/deployments",
+    "title": "Deployments — Busola",
+    "concerns": [
+      {
+        "_path": "ui5-input#deploy-search|:host>input",
+        "_engineTestId": 143,
+        "_attribute": "This form field does not have an associated label.",
+        "_bestPracticeId": 143,
+        "_element": "<input type=\"text\" />",
+        "_fixType": null,
+        "_needsReview": false,
+        "_bestPracticeDescription": null,
+        "_severity": null,
+        "_noticeability": null,
+        "_tractability": null,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=143",
+        "_bestPracticeStandards": null
+      },
+      {
+        "_path": "ui5-table#deploys-table thead th:nth-child(2)",
+        "_engineTestId": 455,
+        "_attribute": "The contrast ratio of the text against its background is below 4.5:1.",
+        "_bestPracticeId": 455,
+        "_element": "<th style=\"color:#9b9b9b;background:#ffffff\">Status</th>",
+        "_fixType": null,
+        "_needsReview": false,
+        "_bestPracticeDescription": null,
+        "_severity": null,
+        "_noticeability": null,
+        "_tractability": null,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=455",
+        "_bestPracticeStandards": null
+      }
+    ]
+  }
+]

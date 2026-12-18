@@ -41,6 +41,7 @@ module.exports = defineConfig({
       'tests/accessibility/test-acc-extensions.spec.js',
       'tests/accessibility/test-acc-pizzas.spec.js',
       'tests/accessibility/test-acc-custom-resources.spec.js',
+      'tests/accessibility/_audit.spec.js',
       'tests/cluster/test-download-a-kubeconfig.spec.js',
       'tests/cluster/test-edit-cluster.spec.js',
       'tests/cluster/test-busola-terminal.spec.js',
