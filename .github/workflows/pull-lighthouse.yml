@@ -25,45 +25,30 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
     steps:
-      - uses: gardenlinux/workflow-telemetry-action@v2
-        with:
-          comment_on_pr: false
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Merge with latest main
         if: inputs.trigger_env != 'release-trigger'
         uses: ./.github/actions/merge
       - name: Create Single Cluster
-        uses: AbsaOSS/k3d-action@4e8b3239042be1dc0aed6c5eb80c13b18200fc79 #v2.4.0
-        with:
-          cluster-name: 'k3dCluster'
-          k3d-version: v5.8.3
-          args: >-
-            --agents 1
-            --port 80:80@loadbalancer
-            --port 443:443@loadbalancer
-            --wait
-      - uses: actions/setup-node@v7
+        shell: bash
+        run: bash .github/scripts/provision_k3d_for_tests.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup node
         with:
           node-version: 26
-      - name: Run busola
-        shell: bash
-        timeout-minutes: 15
-        run: |
-          .github/scripts/setup_local_busola.sh | tee busola.log
       - name: Get Playwright version
         id: playwright-version
         run: echo "version=$(node -e "console.log(require('./tests/lighthouse/package-lock.json').packages['node_modules/@playwright/test'].version)")" >> $GITHUB_OUTPUT
       - name: Cache lighthouse node_modules
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: node-cache
         with:
           path: tests/lighthouse/node_modules
           key: lighthouse-node-${{ runner.os }}-${{ hashFiles('tests/lighthouse/package-lock.json') }}
       - name: Cache Playwright browsers
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -79,6 +64,17 @@ jobs:
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
             npx playwright install --with-deps
           fi
+      - name: Run lighthouse unit tests
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          cd tests/lighthouse
+          npm run test:unit
+      - name: Run busola
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          .github/scripts/setup_local_busola.sh | tee busola.log
       - name: Run lighthouse tests
         shell: bash
         timeout-minutes: 10
@@ -86,16 +82,26 @@ jobs:
           k3d kubeconfig get k3dCluster > tests/lighthouse/fixtures/kubeconfig.yaml
           cd tests/lighthouse
           npm run "test"
+      - name: Run lighthouse performance tests
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          k3d kubeconfig get k3dCluster > tests/lighthouse/fixtures/kubeconfig.yaml
+          cd tests/lighthouse
+          npm run "test:performance"
       - name: Uploads artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: playwright-${{ github.job }}
           path: |
-            tests/lighthouse/test-results/
+            tests/lighthouse/test-results/lighthouse-performance/
+            tests/lighthouse/test-results/lighthouse-reports/
+            tests/lighthouse/test-results/performance/
           retention-days: 30
       - name: Upload Busola logs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: busola-logs-${{ github.job }}

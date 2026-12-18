@@ -33,10 +33,7 @@ jobs:
       IMG: kyma-dashboard:local-pr-${{github.sha}}
     if: github.event.pull_request.draft == false
     steps:
-      - uses: gardenlinux/workflow-telemetry-action@v2
-        with:
-          comment_on_pr: false
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Merge with latest main
@@ -51,7 +48,7 @@ jobs:
         shell: bash
         run: |
           ./.github/scripts/provision_k3d_for_kyma.sh | tee kyma-provision.log
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup node
         with:
           node-version: 26
@@ -78,14 +75,14 @@ jobs:
           cd tests/integration
           npm ci && npm run "test:smoke-simple"
       - name: Uploads artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: cypress-${{ github.job }}
           path: tests/integration/cypress
           retention-days: 30
       - name: Upload Kyma Dashboard logs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: kyma-dashboard-logs-${{ github.job }}
