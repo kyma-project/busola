@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { HttpError } from 'shared/hooks/BackendAPI/config';
-import { generateTerminalPodName, provisionPod } from './provisionPod';
+import {
+  parseEntrypoint,
+  buildPodManifest,
+  generateTerminalPodName,
+  provisionPod,
+} from './provisionPod';
 import { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
 
 const NS = 'busola-terminal';
@@ -10,13 +15,28 @@ const jsonResponse = (data: any) => new Response(JSON.stringify(data));
 
 describe('generateTerminalPodName', () => {
   it('produces the expected prefix', async () => {
-    const name = await generateTerminalPodName('https://example.com', 'tok123');
+    const name = await generateTerminalPodName(
+      'https://example.com',
+      'tok123',
+      'img',
+      '/bin/bash',
+    );
     expect(name).toMatch(/^busola-terminal-[0-9a-f]{16}$/);
   });
 
   it('is deterministic for the same inputs', async () => {
-    const a = await generateTerminalPodName('https://cluster.example.com', 'a');
-    const b = await generateTerminalPodName('https://cluster.example.com', 'a');
+    const a = await generateTerminalPodName(
+      'https://cluster.example.com',
+      'a',
+      'img',
+      '/bin/bash',
+    );
+    const b = await generateTerminalPodName(
+      'https://cluster.example.com',
+      'a',
+      'img',
+      '/bin/bash',
+    );
     expect(a).toBe(b);
   });
 
@@ -24,17 +44,31 @@ describe('generateTerminalPodName', () => {
     const a = await generateTerminalPodName(
       'https://cluster-a.example.com',
       't',
+      'img',
+      '/bin/bash',
     );
     const b = await generateTerminalPodName(
       'https://cluster-b.example.com',
       't',
+      'img',
+      '/bin/bash',
     );
     expect(a).not.toBe(b);
   });
 
   it('differs for different credentials', async () => {
-    const a = await generateTerminalPodName('https://cluster.example.com', 'A');
-    const b = await generateTerminalPodName('https://cluster.example.com', 'B');
+    const a = await generateTerminalPodName(
+      'https://cluster.example.com',
+      'A',
+      'img',
+      '/bin/bash',
+    );
+    const b = await generateTerminalPodName(
+      'https://cluster.example.com',
+      'B',
+      'img',
+      '/bin/bash',
+    );
     expect(a).not.toBe(b);
   });
 });
@@ -58,6 +92,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -83,6 +118,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -103,6 +139,7 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController: aborted,
       }),
@@ -116,6 +153,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'my-registry/dev:1.2.3',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -132,6 +170,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -158,6 +197,7 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController,
       }),
@@ -173,6 +213,7 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController,
       }),
@@ -187,6 +228,7 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController,
       }),
@@ -225,6 +267,7 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController,
       }),
@@ -250,6 +293,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -280,6 +324,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -306,6 +351,7 @@ describe('provisionPod', () => {
       podName: POD,
       namespace: NS,
       image: 'i',
+      command: ['/bin/bash'],
       containerName: 'name',
       abortController,
     });
@@ -343,9 +389,58 @@ describe('provisionPod', () => {
         podName: POD,
         namespace: NS,
         image: 'i',
+        command: ['/bin/bash'],
         containerName: 'name',
         abortController: aborted,
       }),
     ).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('parseEntrypoint', () => {
+  it('defaults blank input to /bin/bash', () => {
+    expect(parseEntrypoint('')).toEqual(['/bin/bash']);
+    expect(parseEntrypoint('   ')).toEqual(['/bin/bash']);
+  });
+
+  it('splits on whitespace', () => {
+    expect(parseEntrypoint('/bin/sh -l')).toEqual(['/bin/sh', '-l']);
+  });
+});
+
+describe('buildPodManifest', () => {
+  it('uses the provided image and command', () => {
+    const manifest = buildPodManifest('pod-x', 'ns', 'c', 'my/img:2', [
+      '/bin/zsh',
+    ]) as any;
+    const container = manifest.spec.containers[0];
+    expect(container.image).toBe('my/img:2');
+    expect(container.command).toEqual(['/bin/zsh']);
+  });
+});
+
+describe('generateTerminalPodName', () => {
+  it('differs when image or entrypoint differ', async () => {
+    const base = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:a',
+      '/bin/bash',
+    );
+    const otherImage = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:b',
+      '/bin/bash',
+    );
+    const otherEntry = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:a',
+      '/bin/sh',
+    );
+    expect(base).not.toBe(otherImage);
+    expect(base).not.toBe(otherEntry);
+    expect(base).toMatch(/^busola-terminal-[0-9a-f]{16}$/);
   });
 });

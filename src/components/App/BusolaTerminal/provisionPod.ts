@@ -8,8 +8,10 @@ const POD_POLL_TIMEOUT_MS = 120_000;
 export async function generateTerminalPodName(
   clusterServer: string,
   credential: string,
+  image: string,
+  entrypoint: string,
 ): Promise<string> {
-  const raw = `${clusterServer}::${credential}`;
+  const raw = `${clusterServer}::${credential}::${image}::${entrypoint}`;
   const encoded = new TextEncoder().encode(raw);
   const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
@@ -17,11 +19,17 @@ export async function generateTerminalPodName(
   return `busola-terminal-${hex.slice(0, 16)}`;
 }
 
-function buildPodManifest(
+export function parseEntrypoint(entrypoint: string): string[] {
+  const parts = entrypoint.trim().split(/\s+/).filter(Boolean);
+  return parts.length > 0 ? parts : ['/bin/bash'];
+}
+
+export function buildPodManifest(
   podName: string,
   namespace: string,
   containerName: string,
   image: string,
+  command: string[],
 ) {
   const ttl = new Date(Date.now() + POD_TTL_MS).toISOString();
   return {
@@ -42,7 +50,7 @@ function buildPodManifest(
             requests: { cpu: '100m', memory: '128Mi' },
             limits: { cpu: '500m', memory: '256Mi' },
           },
-          command: ['/bin/bash'],
+          command,
           stdin: true,
           tty: true,
           // Prints COLUMNS spaces + \r before each prompt: if the cursor is
@@ -150,6 +158,7 @@ export async function provisionPod({
   fetchFn,
   podName,
   image,
+  command,
   namespace,
   containerName,
   abortController,
@@ -157,6 +166,7 @@ export async function provisionPod({
   fetchFn: FetchFn;
   podName: string;
   image: string;
+  command: string[];
   namespace: string;
   containerName: string;
   abortController: AbortController;
@@ -182,7 +192,7 @@ export async function provisionPod({
   await createIfMissing(
     fetchFn,
     `/api/v1/namespaces/${namespace}/pods`,
-    buildPodManifest(podName, namespace, containerName, image),
+    buildPodManifest(podName, namespace, containerName, image, command),
     abortController,
   );
   await pollPodReady(fetchFn, podName, namespace, abortController, deadline);

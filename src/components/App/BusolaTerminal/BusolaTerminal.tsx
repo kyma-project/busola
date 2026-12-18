@@ -1,16 +1,28 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { Button, Card, Title } from '@ui5/webcomponents-react';
+import { isSettingsOpenAtom } from 'state/settings/isSettingsModalOpenAtom';
 import { showTerminalAtom } from 'state/showTerminalAtom';
 import { terminalSessionAtom } from 'state/terminalSessionAtom';
 import { clusterAtom } from 'state/clusterAtom';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
+import { useInactivityTimeout } from './useInactivityTimeout';
+import {
+  inactivityTimeoutToMs,
+  readTerminalUserConfig,
+} from './terminalUserConfig';
+import {
+  DEFAULT_INACTIVITY_TIMEOUT,
+  DEFAULT_INACTIVITY_TIMEOUT_UNIT,
+} from './useLaunchTerminal';
+import { COLOR_WARNING, terminalSystemMessage } from './connectToPod';
+import { TerminalInfoButton } from './TeminalInfoButton';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 
@@ -56,11 +68,35 @@ export function BusolaTerminal({
   const location = useLocation();
   const [showTerminal, setShowTerminal] = useAtom(showTerminalAtom);
   const sessionInfo = useAtomValue(terminalSessionAtom);
+  const setSettingsOpen = useSetAtom(isSettingsOpenAtom);
   const { connect, disconnect } = useTerminalSession();
   const disconnectRef = useRef(disconnect);
   const cluster = useAtomValue(clusterAtom);
   const openedOnClusterRef = useRef(cluster?.name);
   const isOnClustersPage = location.pathname === '/clusters';
+  const [termInstance, setTermInstance] = useState<Terminal | null>(null);
+
+  const storedConfig = readTerminalUserConfig();
+  const inactivityTimeoutMs = inactivityTimeoutToMs(
+    storedConfig.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT,
+    storedConfig.inactivityTimeoutUnit ?? DEFAULT_INACTIVITY_TIMEOUT_UNIT,
+  );
+
+  const handleInactivityTimeout = useCallback(() => {
+    termRef.current?.write(
+      terminalSystemMessage(
+        COLOR_WARNING,
+        t('terminal.messages.inactivity-disconnect'),
+      ),
+    );
+    disconnectRef.current();
+  }, [t]);
+
+  useInactivityTimeout(
+    termInstance,
+    inactivityTimeoutMs,
+    handleInactivityTimeout,
+  );
 
   useEffect(() => {
     disconnectRef.current = disconnect;
@@ -96,6 +132,7 @@ export function BusolaTerminal({
           observerRef.current = observer;
           observer.observe(termDOM.current);
         }
+        setTermInstance(termRef.current);
         connect(termRef.current);
         break;
       }
@@ -103,6 +140,7 @@ export function BusolaTerminal({
         const { term, fitAddon } = createXTerm();
         term.open(termDOM.current);
         termRef.current = term;
+        setTermInstance(term);
         connect(term);
         const observer = createResizeObserver(fitAddon, termDOM, setMinHeight);
         observerRef.current = observer;
@@ -136,6 +174,7 @@ export function BusolaTerminal({
       disconnectRef.current();
       termRef.current?.dispose();
       termRef.current = null;
+      setTermInstance(null);
     };
   }, []);
 
@@ -190,8 +229,16 @@ export function BusolaTerminal({
               {statusLabel && (
                 <span className="terminal-card__status"> — {statusLabel}</span>
               )}
+              <TerminalInfoButton />
             </Title>
             <div>
+              <Button
+                design="Transparent"
+                accessibleName="settings-terminal"
+                icon="action-settings"
+                tooltip={t('terminal.config.title')}
+                onClick={() => setSettingsOpen(true)}
+              />
               <Button
                 design="Transparent"
                 accessibleName="full-screen-terminal"
