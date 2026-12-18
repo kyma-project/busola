@@ -91,14 +91,15 @@ Follow these steps to deploy Busola in a Kubernetes cluster:
    export PR_NUMBER={PR_NUMBER}
    ```
 
-5. Run the following command from the Busola root folder:
+5. Run the following commands from the Busola root folder:
 
    ```bash
-   (cd resources/base && kustomize edit set image busola="europe-docker.pkg.dev/kyma-project/dev/busola-web:PR-${PR_NUMBER}" && cd ../ && kustomize build base/ | kubectl apply --namespace "${NAMESPACE}" -f- )
+   (cd resources/base && kustomize edit set image busola="ghcr.io/kyma-project/busola/busola:PR-${PR_NUMBER}" && cd ../ && kustomize build base/ | kubectl apply --namespace "${NAMESPACE}" -f- )
+   kubectl patch deployment busola --namespace "${NAMESPACE}" -p '{"spec":{"template":{"spec":{"containers":[{"name":"busola","imagePullPolicy":"Always"}]}}}}'
    ```
 
 > [!NOTE]
-> If there are any changes in your PR, the image should be automatically updated in your cluster. If you don't see the latest changes, make sure that the image job has finished. Then, go to your namespace, and in **Deployments**, select the restart button next to the image you want to update.
+> New commits in your PR don't update the image in your cluster automatically. When the **PR image / busola** check on the pull request has passed, go to your namespace, and in **Deployments**, select the restart button next to the **busola** deployment. Because the second command sets the image pull policy to `Always`, the restart pulls the latest image.
 
 <!-- tabs:end -->
 
