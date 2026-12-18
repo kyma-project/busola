@@ -13,7 +13,7 @@ npm run build
 cp -r build backend/core-ui
 cd backend
 npm run build
-IS_DOCKER=true npm run start:prod > busola.log &
+IS_DOCKER=true ALLOW_PRIVATE_IPS=true npm run start:prod > busola.log &
 export DOMAIN=http://localhost:3001
 echo "waiting for server to be up..."
 while [[ "$(curl -s -o /dev/null -w ''%{http_code}'' "$DOMAIN")" != "200" ]]; do sleep 5; done
