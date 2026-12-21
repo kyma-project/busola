@@ -30,7 +30,6 @@ import ThemeChooser from './ThemeChooser';
 import EditViewSettings from './EditViewSettings';
 import BannerSettings from './BannerSettings';
 import { TerminalGeneralSettings } from './TerminalGeneralSettings';
-import './Settings.scss';
 import {
   DEFAULT_ENTRYPOINT,
   DEFAULT_IMAGE,
@@ -38,6 +37,7 @@ import {
 } from 'components/App/BusolaTerminal/useLaunchTerminal';
 import { configFeaturesNames, TerminalFeature } from 'state/types';
 import { useFeature } from 'hooks/useFeature';
+import './Settings.scss';
 
 export function Settings() {
   const { t } = useTranslation();
