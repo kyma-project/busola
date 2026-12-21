@@ -10,6 +10,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAtom } from 'jotai';
 import {
+  clearTerminalUserConfig,
   readTerminalUserConfig,
   writeTerminalUserConfig,
 } from 'components/App/BusolaTerminal/terminalUserConfig';
@@ -129,6 +130,7 @@ export function Settings() {
   const restoreDefaults = () => {
     setImage(defaultImage);
     setEntrypoint(DEFAULT_ENTRYPOINT);
+    clearTerminalUserConfig();
   };
 
   useEventListener('keydown', handleCloseWithEscape);

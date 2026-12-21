@@ -12,7 +12,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
-import { TerminalInfoButton } from './TeminalInfoButton';
+import { TerminalInfoButton } from './TerminalInfoButton';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 

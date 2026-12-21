@@ -13,8 +13,10 @@ export function readTerminalUserConfig(): Partial<TerminalUserConfig> {
     if (parsed && typeof parsed === 'object') {
       const { image, entrypoint } = parsed as Partial<TerminalUserConfig>;
       return {
-        ...(typeof image === 'string' ? { image } : {}),
-        ...(typeof entrypoint === 'string' ? { entrypoint } : {}),
+        ...(typeof image === 'string' && image.trim() ? { image } : {}),
+        ...(typeof entrypoint === 'string' && entrypoint.trim()
+          ? { entrypoint }
+          : {}),
       };
     }
     return {};
@@ -26,6 +28,14 @@ export function readTerminalUserConfig(): Partial<TerminalUserConfig> {
 export function writeTerminalUserConfig(cfg: TerminalUserConfig): void {
   try {
     localStorage.setItem(TERMINAL_USER_CONFIG_KEY, JSON.stringify(cfg));
+  } catch {
+    // storage unavailable (private mode / quota) — non-fatal
+  }
+}
+
+export function clearTerminalUserConfig(): void {
+  try {
+    localStorage.removeItem(TERMINAL_USER_CONFIG_KEY);
   } catch {
     // storage unavailable (private mode / quota) — non-fatal
   }
