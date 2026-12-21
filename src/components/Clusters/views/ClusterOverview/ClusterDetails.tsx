@@ -17,6 +17,7 @@ import { ModuleTemplatesContextProvider } from 'components/Modules/providers/Mod
 import { ActiveClusterState } from 'state/clusterAtom';
 import { useFeature } from 'hooks/useFeature';
 import { configFeaturesNames } from 'state/types';
+import { CLUSTER_OVERVIEW_POLLING_INTERVAL } from 'shared/constants';
 
 import './ClusterOverview.scss';
 
@@ -124,8 +125,12 @@ export default function ClusterDetails({
           )}
           {(kymaResources || isCommunityModulesEnabled) && (
             <div className="cluster-overview-modules">
-              <ModuleTemplatesContextProvider>
-                <CommunityModuleContextProvider>
+              <ModuleTemplatesContextProvider
+                pollingInterval={CLUSTER_OVERVIEW_POLLING_INTERVAL}
+              >
+                <CommunityModuleContextProvider
+                  pollingInterval={CLUSTER_OVERVIEW_POLLING_INTERVAL}
+                >
                   <ClusterModulesCard />
                 </CommunityModuleContextProvider>
               </ModuleTemplatesContextProvider>

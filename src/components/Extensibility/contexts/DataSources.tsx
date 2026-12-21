@@ -1,13 +1,5 @@
 import pluralize from 'pluralize';
-import {
-  createContext,
-  FC,
-  JSX,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, FC, JSX, useCallback, useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
 
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
@@ -17,7 +9,7 @@ import { activeNamespaceIdAtom } from 'state/activeNamespaceIdAtom';
 import { useObjectState } from 'shared/useObjectState';
 import { resourcesConditionsAtom } from 'state/resourceConditionsAtom';
 import { clusterAtom } from 'state/clusterAtom';
-import { subscribeToRequest } from './sharedDataSourceRequests';
+import { refreshRequest, subscribeToRequest } from './sharedDataSourceRequests';
 
 export interface Resource {
   metadata: {
@@ -95,7 +87,6 @@ export const DataSourcesContextProvider: FC<Props> = ({
   const fallbackNamespace = useAtomValue(activeNamespaceIdAtom);
   const clusterName = useAtomValue(clusterAtom)?.name;
   const stateConditions = useAtomValue(resourcesConditionsAtom);
-  const [refetchSource, setRefetchSource] = useState('');
 
   const findUpdatedName = (conditionsArr: string[], storeArr: string[]) => {
     return conditionsArr.find((item) => storeArr.includes(item));
@@ -108,6 +99,12 @@ export const DataSourcesContextProvider: FC<Props> = ({
     },
     [],
   );
+  const refetchDataSource = useCallback((dataSourceName: string) => {
+    const current = subscriptions.current[dataSourceName];
+    if (current) refreshRequest(current.key);
+  }, []);
+
+  // a source named like a status field (e.g. Function's replicas) refetches when the status changes
   useEffect(
     () => () => {
       if (stateConditions && store) {
@@ -115,13 +112,11 @@ export const DataSourcesContextProvider: FC<Props> = ({
           Object.keys(stateConditions),
           Object.keys(store),
         );
-        if (updatedSourceName && !refetchSource) {
-          setRefetchSource(updatedSourceName);
-        }
+        if (updatedSourceName) refetchDataSource(updatedSourceName);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stateConditions, refetchSource],
+    [stateConditions],
   );
 
   const buildUrl = (
@@ -223,13 +218,6 @@ export const DataSourcesContextProvider: FC<Props> = ({
     [dataSources],
   );
 
-  // force an out-of-band refetch of a single source (e.g. right after a delete,
-  // so the list drops the row instead of waiting for the next poll tick)
-  const refetchDataSource = useCallback(
-    (dataSourceName: string) => setRefetchSource(dataSourceName),
-    [],
-  );
-
   const requestRelatedResource = (resource: any, dataSourceName: string) => {
     const dataSource = dataSources[dataSourceName];
     let url = '';
@@ -243,10 +231,8 @@ export const DataSourcesContextProvider: FC<Props> = ({
       ? `invalid:${dataSourceName}`
       : `${clusterName}:${url}`;
     const current = subscriptions.current[dataSourceName];
-    const refetch = refetchSource === dataSourceName;
 
     if (
-      refetch ||
       !current ||
       current.key !== key ||
       current.rootName !== resource?.metadata?.name ||
@@ -254,13 +240,8 @@ export const DataSourcesContextProvider: FC<Props> = ({
     ) {
       const { response, unsubscribe } = urlError
         ? { response: Promise.reject(urlError), unsubscribe: () => {} }
-        : subscribeToRequest(
-            key,
-            url,
-            fetch,
-            (latest) =>
-              applyResponse(latest, dataSource, dataSourceName, resource),
-            refetch,
+        : subscribeToRequest(key, url, fetch, (latest) =>
+            applyResponse(latest, dataSource, dataSourceName, resource),
           );
       // after subscribing, so a URL that stays the same isn't stopped and fetched again
       current?.unsubscribe();
@@ -283,9 +264,6 @@ export const DataSourcesContextProvider: FC<Props> = ({
         firstFetch,
       });
 
-      if (refetchSource) {
-        setRefetchSource('reFetched');
-      }
       return firstFetch;
     } else if (store?.[dataSourceName]?.loading) {
       return store?.[dataSourceName]?.firstFetch;

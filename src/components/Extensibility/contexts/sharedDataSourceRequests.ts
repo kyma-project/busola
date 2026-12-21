@@ -1,4 +1,9 @@
 import type { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
+import {
+  clearVisibleInterval,
+  setVisibleInterval,
+  VisibleIntervalHandle,
+} from 'shared/utils/visibleInterval';
 
 export const REFETCH_INTERVAL = 6000;
 
@@ -9,7 +14,7 @@ type SharedRequest = {
   fetch: FetchFn;
   latest: Promise<any>;
   listeners: Set<ResponseListener>;
-  timer?: ReturnType<typeof setInterval>;
+  timer?: VisibleIntervalHandle;
 };
 
 // Extensions on one page often read the same URL through different data
@@ -30,14 +35,19 @@ function reload(request: SharedRequest) {
   request.listeners.forEach((listener) => listener(latest));
 }
 
+// Fetches the URL again right away and hands the response to every listener.
+export function refreshRequest(key: string) {
+  const request = requests.get(key);
+  if (request) reload(request);
+}
+
 // Returns the latest response for the URL and calls the listener with every
-// later one. `fresh` requests a new response for all listeners of the URL.
+// later one.
 export function subscribeToRequest(
   key: string,
   url: string,
   fetch: FetchFn,
   listener: ResponseListener,
-  fresh = false,
 ) {
   let request = requests.get(key);
   if (!request) {
@@ -48,12 +58,11 @@ export function subscribeToRequest(
       listeners: new Set(),
     };
     load(created);
-    created.timer = setInterval(() => reload(created), REFETCH_INTERVAL);
+    created.timer = setVisibleInterval(() => reload(created), REFETCH_INTERVAL);
     requests.set(key, created);
     request = created;
   } else {
     request.fetch = fetch;
-    if (fresh) reload(request);
   }
   request.listeners.add(listener);
 
@@ -63,7 +72,7 @@ export function subscribeToRequest(
     unsubscribe: () => {
       subscribed.listeners.delete(listener);
       if (!subscribed.listeners.size && requests.get(key) === subscribed) {
-        clearInterval(subscribed.timer);
+        clearVisibleInterval(subscribed.timer);
         requests.delete(key);
       }
     },

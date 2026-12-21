@@ -17,20 +17,6 @@ export function matchByOwnerReference({ resource, owner }) {
   );
 }
 
-export function getApiPath(resourceType, nodes) {
-  const matchedNode = nodes.find(
-    (n) =>
-      n.resourceType === resourceType || n.navigationContext === resourceType,
-  );
-  try {
-    const url = new URL(matchedNode?.viewUrl);
-    return url.searchParams.get('resourceApiPath');
-  } catch (e) {
-    console.error('Error getting API path for resource type:', e);
-    return null;
-  }
-}
-
 export function findCommonPrefix(initialPrefix, words) {
   if (!words?.length) {
     return initialPrefix;
@@ -48,38 +34,6 @@ export function findCommonPrefix(initialPrefix, words) {
   }
 
   return biggestCommonPrefix;
-}
-
-export function formatMessage(message = '', variables = {}) {
-  const serializedVariables = {};
-  for (let [key, value] of Object.entries(variables)) {
-    if (!key.startsWith('{')) {
-      key = `{${key}`;
-    }
-    if (!key.endsWith('}')) {
-      key = `${key}}`;
-    }
-
-    if (value && isPrimitive(value)) {
-      value = value.toString();
-    } else {
-      value = JSON.stringify(value || '');
-    }
-
-    serializedVariables[key] = value;
-  }
-
-  for (const variable in serializedVariables) {
-    message = message.replace(variable, serializedVariables[variable]);
-  }
-
-  return message;
-}
-
-export function isPrimitive(type = null) {
-  return (
-    type === null || (typeof type !== 'function' && typeof type !== 'object')
-  );
 }
 
 const capitalize = (str) => {

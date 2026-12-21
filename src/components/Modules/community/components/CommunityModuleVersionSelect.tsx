@@ -31,7 +31,7 @@ export default function CommunityModuleVersionSelect({
             key={`${idx}-${installedVersion.moduleTemplate.name}|${installedVersion.moduleTemplate.namespace}`}
             value={`${version.moduleTemplate.name}|${version.moduleTemplate.namespace}`}
           >
-            {/* namespace is checked as there is a problem with duplicates (TODO: https://github.com/kyma-project/busola/issues/4938) */}
+            {/* Show the namespace to disambiguate the same module installed in multiple namespaces */}
             {`${version.textToDisplay}${version.moduleTemplate.namespace ? ` (namespace: ${version.moduleTemplate.namespace})` : ''}`}
           </Option>
         ))}

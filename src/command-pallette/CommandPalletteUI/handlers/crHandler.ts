@@ -311,9 +311,6 @@ function createResults(context: CommandPaletteContext): Result[] | null {
 
   const notFound: Result = {
     type: LOADING_INDICATOR,
-    label: '',
-    query: '',
-    onActivate: () => {},
   };
 
   const resources = resourceCache[getResourceKey(crd, namespace)];

@@ -15,7 +15,7 @@ import { useSearchResults } from './useSearchResults';
 import { K8sResource } from 'types';
 import { Button, Icon, Input } from '@ui5/webcomponents-react';
 import { showKymaCompanionAtom } from 'state/companion/showKymaCompanionAtom';
-import { SCREEN_SIZE_BREAKPOINT_M } from './types';
+import { LOADING_INDICATOR, SCREEN_SIZE_BREAKPOINT_M } from './types';
 import { useFormNavigation } from 'shared/hooks/useFormNavigation';
 import { activateResult, isResultGoingToRedirect } from './helpers';
 import './CommandPaletteUI.scss';
@@ -142,14 +142,15 @@ export function CommandPaletteUI({
 
   const keyDownInHistoryMode = (key: string, e: Event) => {
     const historyEntries = getHistoryEntries();
-    if (key === 'Enter' && results[0]) {
+    const topResult = results[0];
+    if (key === 'Enter' && topResult && topResult.type !== LOADING_INDICATOR) {
       // choose current entry
       e.preventDefault();
-      if (isResultGoingToRedirect(results[0].query)) {
+      if (isResultGoingToRedirect(topResult.query)) {
         navigateSafely(() =>
-          activateResult(results[0].query, results[0].onActivate),
+          activateResult(topResult.query, topResult.onActivate),
         );
-      } else activateResult(results[0].query, results[0].onActivate);
+      } else activateResult(topResult.query, topResult.onActivate);
     } else if (key === 'Tab') {
       e.preventDefault();
       // fill search with active history entry
@@ -190,7 +191,10 @@ export function CommandPaletteUI({
         setQuery(autocompletePhrase + '/');
       } else if (results?.[activeResultIndex]) {
         // fill search with active result
-        setQuery(results[activeResultIndex]?.query + '/' || '');
+        const activeResult = results[activeResultIndex];
+        const activeQuery =
+          activeResult.type === LOADING_INDICATOR ? '' : activeResult.query;
+        setQuery(activeQuery + '/' || '');
       } else if (suggestedQuery) {
         setQuery(suggestedQuery);
       }

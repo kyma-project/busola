@@ -106,7 +106,6 @@ function createResults(context: CommandPaletteContext): Result[] {
 
   const crds = resourceCache['customresourcedefinitions'];
   if (typeof crds !== 'object') {
-    //@ts-expect-error TODO: handle typein Result
     return [linkToList, { type: LOADING_INDICATOR }];
   }
 
