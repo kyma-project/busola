@@ -71,6 +71,30 @@ describe('generateTerminalPodName', () => {
     );
     expect(a).not.toBe(b);
   });
+
+  it('differs when image or entrypoint differ', async () => {
+    const base = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:a',
+      '/bin/bash',
+    );
+    const otherImage = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:b',
+      '/bin/bash',
+    );
+    const otherEntry = await generateTerminalPodName(
+      'srv',
+      'cred',
+      'img:a',
+      '/bin/sh',
+    );
+    expect(base).not.toBe(otherImage);
+    expect(base).not.toBe(otherEntry);
+    expect(base).toMatch(/^busola-terminal-[0-9a-f]{16}$/);
+  });
 });
 
 describe('provisionPod', () => {
@@ -416,31 +440,5 @@ describe('buildPodManifest', () => {
     const container = manifest.spec.containers[0];
     expect(container.image).toBe('my/img:2');
     expect(container.command).toEqual(['/bin/zsh']);
-  });
-});
-
-describe('generateTerminalPodName', () => {
-  it('differs when image or entrypoint differ', async () => {
-    const base = await generateTerminalPodName(
-      'srv',
-      'cred',
-      'img:a',
-      '/bin/bash',
-    );
-    const otherImage = await generateTerminalPodName(
-      'srv',
-      'cred',
-      'img:b',
-      '/bin/bash',
-    );
-    const otherEntry = await generateTerminalPodName(
-      'srv',
-      'cred',
-      'img:a',
-      '/bin/sh',
-    );
-    expect(base).not.toBe(otherImage);
-    expect(base).not.toBe(otherEntry);
-    expect(base).toMatch(/^busola-terminal-[0-9a-f]{16}$/);
   });
 });

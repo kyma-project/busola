@@ -23,8 +23,6 @@ import { readTerminalUserConfig } from './terminalUserConfig';
 export const DEFAULT_IMAGE =
   'europe-docker.pkg.dev/kyma-project/prod/busola-dev-toolbox:latest';
 export const DEFAULT_ENTRYPOINT = '/bin/bash';
-export const DEFAULT_INACTIVITY_TIMEOUT = '5';
-export const DEFAULT_INACTIVITY_TIMEOUT_UNIT = 'minute';
 export const TERMINAL_NAMESPACE_NAME = 'busola-terminal';
 export const TERMINAL_CONTAINER_NAME = 'dev-toolbox';
 

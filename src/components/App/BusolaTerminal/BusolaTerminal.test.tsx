@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, act, screen } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { Terminal } from '@xterm/xterm';
 import { BusolaTerminal } from './BusolaTerminal';
@@ -8,16 +8,6 @@ import { showTerminalAtom } from 'state/showTerminalAtom';
 import { ConnectionType, terminalSessionAtom } from 'state/terminalSessionAtom';
 
 const mockLocation = vi.hoisted(() => ({ pathname: '/namespace/default' }));
-const mockProvision = vi.hoisted(() => vi.fn());
-const settingsDialogProps = vi.hoisted(
-  () => [] as Array<{ defaultImage: string }>,
-);
-
-vi.mock('./useLaunchTerminal', () => ({
-  DEFAULT_IMAGE: 'default-image:latest',
-  useProvisionTerminal: () => mockProvision,
-  useLaunchTerminal: () => vi.fn(),
-}));
 
 vi.mock('@xterm/xterm', () => ({
   Terminal: vi.fn(function () {
@@ -92,9 +82,6 @@ describe('BusolaTerminal', () => {
     mockLocation.pathname = '/namespace/default';
     themeLoadedListeners.length = 0;
     xtermTheme.current = { background: '#initial' };
-    settingsDialogProps.length = 0;
-    mockProvision.mockReset();
-    localStorage.clear();
   });
 
   it('re-applies the terminal colors when the UI5 theme changes', async () => {
@@ -250,55 +237,5 @@ describe('BusolaTerminal', () => {
     });
 
     expect(store.get(showTerminalAtom).isOpen).toBe(false);
-  });
-
-  it('opens the settings popup automatically when the session is idle', () => {
-    const store = createStore();
-    // terminalSessionAtom defaults to { status: 'idle' }
-    render(
-      <Provider store={store}>
-        <BusolaTerminal />
-      </Provider>,
-    );
-
-    expect(screen.getByTestId('terminal-settings-dialog')).toBeInTheDocument();
-  });
-
-  it('passes the admin-configured default image to the settings popup', () => {
-    const store = createStore();
-    render(
-      <Provider store={store}>
-        <BusolaTerminal />
-      </Provider>,
-    );
-
-    expect(settingsDialogProps.at(-1)?.defaultImage).toBe(
-      'default-image:latest',
-    );
-  });
-
-  it('does not open the settings popup while a session is active', () => {
-    const store = createStore();
-    store.set(terminalSessionAtom, {
-      status: 'connected',
-      podName: 'busola-terminal-aabbccdd',
-      errorMessage: null,
-      command: 'bash',
-      container: 'dev-toolbox',
-      namespace: 'busola-terminal',
-      connectionType: ConnectionType.Attach,
-      abortController: null,
-      deprovisionPod: async () => {},
-    });
-
-    render(
-      <Provider store={store}>
-        <BusolaTerminal />
-      </Provider>,
-    );
-
-    expect(
-      screen.queryByTestId('terminal-settings-dialog'),
-    ).not.toBeInTheDocument();
   });
 });

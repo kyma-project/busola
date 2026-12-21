@@ -33,8 +33,6 @@ import './Settings.scss';
 import {
   DEFAULT_ENTRYPOINT,
   DEFAULT_IMAGE,
-  DEFAULT_INACTIVITY_TIMEOUT,
-  DEFAULT_INACTIVITY_TIMEOUT_UNIT,
   useProvisionTerminal,
 } from 'components/App/BusolaTerminal/useLaunchTerminal';
 import { configFeaturesNames, TerminalFeature } from 'state/types';
@@ -52,12 +50,6 @@ export function Settings() {
   const [image, setImage] = useState(stored.image ?? defaultImage);
   const [entrypoint, setEntrypoint] = useState(
     stored.entrypoint ?? DEFAULT_ENTRYPOINT,
-  );
-  const [inactivityTimeout, setInactivityTimeout] = useState(
-    stored.inactivityTimeout ?? DEFAULT_INACTIVITY_TIMEOUT,
-  );
-  const [inactivityTimeoutUnit, setInactivityTimeoutUnit] = useState(
-    stored.inactivityTimeoutUnit ?? DEFAULT_INACTIVITY_TIMEOUT_UNIT,
   );
 
   const tabs = [
@@ -129,8 +121,6 @@ export function Settings() {
     writeTerminalUserConfig({
       image,
       entrypoint,
-      inactivityTimeout,
-      inactivityTimeoutUnit,
     });
     provision(image, entrypoint);
     handleCloseModal();
@@ -139,8 +129,6 @@ export function Settings() {
   const restoreDefaults = () => {
     setImage(defaultImage);
     setEntrypoint(DEFAULT_ENTRYPOINT);
-    setInactivityTimeout(DEFAULT_INACTIVITY_TIMEOUT);
-    setInactivityTimeoutUnit(DEFAULT_INACTIVITY_TIMEOUT_UNIT);
   };
 
   useEventListener('keydown', handleCloseWithEscape);
@@ -208,12 +196,8 @@ export function Settings() {
               <TerminalGeneralSettings
                 image={image}
                 entrypoint={entrypoint}
-                inactivityTimeout={inactivityTimeout}
-                inactivityTimeoutUnit={inactivityTimeoutUnit}
                 setImage={setImage}
                 setEntrypoint={setEntrypoint}
-                setInactivityTimeout={setInactivityTimeout}
-                setInactivityTimeoutUnit={setInactivityTimeoutUnit}
                 restoreDefaults={restoreDefaults}
               />
             </Tab>
