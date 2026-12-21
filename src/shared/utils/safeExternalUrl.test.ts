@@ -8,10 +8,23 @@ describe('safeExternalUrl', () => {
     expect(safeExternalUrl(url)).toBe(url);
   });
 
-  it.each(['javascript:alert(1)', 'data:text/html,test', 'example.com', ''])(
-    'returns an empty string for "%s"',
+  it.each(['https://example.com/', 'http://example.com/'])(
+    'keeps "%s"',
     (url) => {
-      expect(safeExternalUrl(url)).toBe('');
+      expect(safeExternalUrl(url)).toBe(url);
     },
   );
+
+  it.each([
+    'javascript:alert(1)',
+    ' javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    'java\tscript:alert(1)',
+    'data:text/html,test',
+    'mailto:someone@example.com',
+    'example.com',
+    '',
+  ])('returns an empty string for "%s"', (url) => {
+    expect(safeExternalUrl(url)).toBe('');
+  });
 });
