@@ -1,5 +1,6 @@
 import { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
 import { HttpError } from 'shared/hooks/BackendAPI/config';
+import { DEFAULT_ENTRYPOINT } from './useLaunchTerminal';
 
 const POD_TTL_MS = 60 * 60 * 1000;
 const POD_POLL_INTERVAL_MS = 2000;
@@ -21,7 +22,7 @@ export async function generateTerminalPodName(
 
 export function parseEntrypoint(entrypoint: string): string[] {
   const parts = entrypoint.trim().split(/\s+/).filter(Boolean);
-  return parts.length > 0 ? parts : ['/bin/bash'];
+  return parts.length > 0 ? parts : [DEFAULT_ENTRYPOINT];
 }
 
 export function buildPodManifest(

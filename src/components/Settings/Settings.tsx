@@ -8,7 +8,7 @@ import {
 } from '@ui5/webcomponents-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import {
   clearTerminalUserConfig,
   readTerminalUserConfig,
@@ -19,6 +19,8 @@ import { TabContainer, Tab } from '@ui5/webcomponents-react';
 
 import { VerticalTabs } from 'shared/components/VerticalTabs/VerticalTabs';
 import { isSettingsOpenAtom } from 'state/settings/isSettingsModalOpenAtom';
+import { showTerminalAtom } from 'state/showTerminalAtom';
+import { terminalSessionAtom } from 'state/terminalSessionAtom';
 
 import ConfirmationSettings from './ConfirmationSettings';
 import LanguageSettings from './LanguageSettings';
@@ -41,8 +43,12 @@ import './Settings.scss';
 
 export function Settings() {
   const { t } = useTranslation();
-  const { config } = useFeature<TerminalFeature>(configFeaturesNames.TERMINAL);
+  const { config, isEnabled: isTerminalEnabled } = useFeature<TerminalFeature>(
+    configFeaturesNames.TERMINAL,
+  );
   const provision = useProvisionTerminal();
+  const showTerminal = useAtomValue(showTerminalAtom);
+  const sessionInfo = useAtomValue(terminalSessionAtom);
   const stored = readTerminalUserConfig();
   const defaultImage = config?.image ?? DEFAULT_IMAGE;
   const [isModalOpen, setModalOpen] = useAtom(isSettingsOpenAtom);
@@ -83,18 +89,22 @@ export function Settings() {
       ),
       id: 2,
     },
-    {
-      title: t('settings.terminal.title'),
-      icon: (
-        <Icon
-          style={{ margin: 'auto' }}
-          name="command-line-interfaces"
-          accessibleName={t('settings.terminal.title')}
-          className="bsl-icon-xl"
-        />
-      ),
-      id: 4,
-    },
+    ...(isTerminalEnabled
+      ? [
+          {
+            title: t('settings.terminal.title'),
+            icon: (
+              <Icon
+                style={{ margin: 'auto' }}
+                name="command-line-interfaces"
+                accessibleName={t('settings.terminal.title')}
+                className="bsl-icon-xl"
+              />
+            ),
+            id: 4,
+          },
+        ]
+      : []),
     {
       title: t('settings.general.title'),
       description: t('settings.general.description'),
@@ -119,11 +129,18 @@ export function Settings() {
   };
 
   const handleSaveTerminalSettings = () => {
+    const resolvedImage = image.trim() ? image : defaultImage;
     writeTerminalUserConfig({
-      image,
+      image: resolvedImage,
       entrypoint,
     });
-    provision(image, entrypoint);
+    // Replace the running pod on save so a config change does not orphan the
+    // old pod; skip provisioning entirely when the terminal is not open.
+    if (showTerminal.isOpen) {
+      sessionInfo.abortController?.abort();
+      sessionInfo.deprovisionPod();
+      provision(resolvedImage, entrypoint);
+    }
     handleCloseModal();
   };
 
