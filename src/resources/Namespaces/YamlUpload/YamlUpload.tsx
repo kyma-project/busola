@@ -34,12 +34,12 @@ function YamlUpload({
   const updateYamlContent = useCallback(
     (text: string) => {
       const result = parseYamlResources(text);
-      if (result.error !== undefined) {
+      if ('error' in result) {
         setError(result.error);
         return;
       }
       setLastOperationState(OPERATION_STATE_INITIAL);
-      if (result.errorKey) {
+      if ('errorKey' in result) {
         setError(t(result.errorKey));
       } else {
         setResourcesData(result.files as KymaResourceType[]);

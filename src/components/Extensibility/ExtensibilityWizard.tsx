@@ -178,17 +178,16 @@ export function ExtensibilityWizardCore({
     settingUploadState(OPERATION_STATE_INITIAL, setUploadState);
 
     const result = parseYamlResources(yaml);
-    if (result.error !== undefined) {
+    if ('error' in result) {
       settingError(result.error, setError);
       settingResourcesWithStatuses([], setResourcesWithStatuses);
-    } else if (result.errorKey) {
+    } else if ('errorKey' in result) {
       settingError(t(result.errorKey), setError);
     } else {
-      const files = (result.files ?? []) as Record<string, any>[];
       settingResourcesWithStatuses(
-        files.map((resource) => {
+        result.files.map((resource) => {
           return { value: resource };
-        }) as any,
+        }),
         setResourcesWithStatuses,
       );
 

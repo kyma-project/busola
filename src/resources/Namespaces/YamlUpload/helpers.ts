@@ -3,11 +3,8 @@ import jsyaml from 'js-yaml';
 
 type YamlDocument = Record<string, any> | null;
 
-type ParseYamlResourcesResult = {
-  files?: YamlDocument[];
-  errorKey?: string;
-  error?: string;
-};
+type ParseYamlResourcesResult =
+  { files: YamlDocument[] } | { errorKey: string } | { error: string };
 
 type ResourceLocation = {
   apiVersion?: string;
