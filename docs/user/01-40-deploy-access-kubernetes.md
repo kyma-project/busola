@@ -99,7 +99,7 @@ Follow these steps to deploy Busola in a Kubernetes cluster:
    ```
 
 > [!NOTE]
-> New commits in your PR don't update the image in your cluster automatically. When the **PR image / busola** check on the pull request has passed, go to your namespace, and in **Deployments**, select the restart button next to the **busola** deployment. Because the second command sets the image pull policy to `Always`, the restart pulls the latest image.
+> New commits in your PR don't update the image in your cluster automatically. When the **PR image / busola** check on the pull request has passed, go to your namespace, and in **Deployments**, select the restart button next to the **busola** deployment. Because the second command sets the image pull policy to `Always`, the restart pulls the latest image. PR images are published only for PRs from authors with write access to the repository, and are deleted after 7 days.
 
 <!-- tabs:end -->
 
