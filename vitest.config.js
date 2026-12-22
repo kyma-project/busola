@@ -12,7 +12,6 @@ export default mergeConfig(
       plugins: [viteTsconfigPaths()],
       globals: true, // Enable globals for Vitest
       setupFiles: ['./src/setupTests.js'],
-      fileParallelism: false,
       coverage: {
         provider: 'v8',
         reportsDirectory: 'coverage/unit',
