@@ -60,7 +60,9 @@ The checks themselves are owned by @continuum (configured in
 `tests/integration/continuum/continuum.conf.js` against WCAG 2.0/2.1 A/AA/AAA, Section 508, and
 SAP Standards). This skill **interprets** what continuum returns; it does not define new rules.
 The standards a concern violates come from the concern's own `_bestPracticeStandards` and
-`_bestPracticeDetailsUrl`.
+`_bestPracticeDetailsUrl`. `_bestPracticeStandards` entries are only `{ id, name }` (e.g.
+`{ id: 1387, name: "WCAG 2.1 Level A" }`) — there is **no** success-criterion number, level, or
+description field, so never cite criterion numbers such as "4.1.2" or "1.4.3" in a report.
 
 ## Workflow
 
@@ -111,11 +113,14 @@ Read `${ACC_DUMP_DIR}/concerns.json` — an array of `{ label, url, title, conce
 per audited view. Each concern carries: `_path`, `_attribute`, `_bestPracticeId`,
 `_bestPracticeDescription`, `_element`, `_fixType` (`{ domSpec, helperText }` — the engine's own
 remediation), `_severity`, `_noticeability`, `_tractability`, `_bestPracticeDetailsUrl`, and
-`_bestPracticeStandards` (array of standard refs with id/level, incl. SAP id `1001235`).
+`_bestPracticeStandards` (array of `{ id, name }` standard refs, sorted by name — nothing else).
+Match standards by **id**, taken from `defaultStandardIds` in `continuum.conf.js`: WCAG 2.0
+A/AA/AAA = `610`/`611`/`612`, WCAG 2.1 A/AA/AAA = `1387`/`1388`/`1389`, Section 508 = `1140`,
+WCAG 2.0 A & AA Baseline = `1471`, SAP Standards = `1001235`.
 
 ### 4. Interpret and rank
 
-Map each concern to a report severity from `_severity` (+ standard level):
+Map each concern to a report severity from `_severity` (+ the Level A floor below):
 
 | `_severity` | band     |
 | ----------- | -------- |
@@ -124,18 +129,23 @@ Map each concern to a report severity from `_severity` (+ standard level):
 | `4–5`       | moderate |
 | `<= 3`      | minor    |
 
-- Floor WCAG **Level A** name/role/value and keyboard blockers at **serious** even if `_severity`
-  is lower or absent.
+- Floor at **serious** any concern whose `_bestPracticeStandards` includes a WCAG **Level A**
+  standard (id `610` or `1387`), even if `_severity` is lower. State in the Problem line that the
+  concern was floored. Order findings by band, then by raw `_severity` descending within a band.
 - Call out **SAP Fiori** specifics: a concern whose `_bestPracticeStandards` includes id
   `1001235` is tagged `SAP/Fiori`.
 - **Concrete fix:** ground it in `_fixType.helperText` / `_fixType.domSpec` when present, refined
   for the specific element/attribute, and cross-reference `_bestPracticeDetailsUrl`.
+- **Guideline line:** cite the standard **names** from `_bestPracticeStandards` plus
+  `_bestPracticeDescription` and the best-practice id — do not invent success-criterion numbers.
 
-**Degraded mode (whole-run).** The enriched fields (`_severity`, `_bestPracticeStandards`,
-`_fixType`) are populated only when the AMP best-practice catalog was reachable. Catalog
-reachability is a **per-run** property (fetched once per Cypress process), so it is all-or-nothing
-across a single `concerns.json`: either every concern is enriched, or every concern has these
-fields **null**. If they are null, continuum ran degraded — **mark the whole report
+**Degraded mode (whole-run).** The catalog-derived fields (`_bestPracticeDescription`,
+`_severity`, `_noticeability`, `_tractability`, `_bestPracticeDetailsUrl`,
+`_bestPracticeStandards`) are populated only when the AMP best-practice catalog was reachable.
+(`_fixType` is produced by Access Engine itself, so it is still present in a degraded run.)
+Catalog reachability is a **per-run** property (fetched once per Cypress process), so it is
+all-or-nothing across a single `concerns.json`: either every concern is enriched, or every concern
+has these fields **null**. If they are null, continuum ran degraded — **mark the whole report
 low-confidence**, rank each concern heuristically from `_bestPracticeId` + `_attribute` keywords
 (label/name/role/value/keyboard → serious; contrast → moderate; advisory → minor), and recommend
 re-running with the catalog reachable. Never present a degraded run as a confident PASS/FAIL.

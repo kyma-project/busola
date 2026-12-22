@@ -22,10 +22,12 @@
         "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=220",
         "_bestPracticeStandards": [
           {
-            "_id": 1387,
-            "_number": "4.1.2",
-            "_level": "A",
-            "_description": "WCAG 2.1 Level A — Name, Role, Value"
+            "id": 610,
+            "name": "WCAG 2.0 Level A"
+          },
+          {
+            "id": 1387,
+            "name": "WCAG 2.1 Level A"
           }
         ]
       },
@@ -47,16 +49,39 @@
         "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=711",
         "_bestPracticeStandards": [
           {
-            "_id": 1001235,
-            "_number": "SAP-A11Y-LANDMARK",
-            "_level": "SAP",
-            "_description": "SAP Standards — Landmark regions"
+            "id": 1001235,
+            "name": "SAP Standards"
           },
           {
-            "_id": 1388,
-            "_number": "1.3.1",
-            "_level": "AA",
-            "_description": "WCAG 2.1 Level AA — Info and Relationships"
+            "id": 1388,
+            "name": "WCAG 2.1 Level AA"
+          }
+        ]
+      },
+      {
+        "_path": "ui5-input#pod-filter|:host>input",
+        "_engineTestId": 143,
+        "_attribute": "This form field does not have an associated label.",
+        "_bestPracticeId": 143,
+        "_element": "<input type=\"text\" class=\"ui5-input-inner\" />",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Associate the form field with a visible label, or add an aria-label / aria-labelledby attribute, so assistive technology can announce its purpose."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": "Ensure form fields have an associated label",
+        "_severity": 4,
+        "_noticeability": 4,
+        "_tractability": 6,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=143",
+        "_bestPracticeStandards": [
+          {
+            "id": 610,
+            "name": "WCAG 2.0 Level A"
+          },
+          {
+            "id": 1387,
+            "name": "WCAG 2.1 Level A"
           }
         ]
       },
@@ -78,10 +103,12 @@
         "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=455",
         "_bestPracticeStandards": [
           {
-            "_id": 1388,
-            "_number": "1.4.3",
-            "_level": "AA",
-            "_description": "WCAG 2.1 Level AA — Contrast (Minimum)"
+            "id": 611,
+            "name": "WCAG 2.0 Level AA"
+          },
+          {
+            "id": 1388,
+            "name": "WCAG 2.1 Level AA"
           }
         ]
       }
