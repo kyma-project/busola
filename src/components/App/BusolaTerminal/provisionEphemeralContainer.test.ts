@@ -73,11 +73,11 @@ describe('buildEphemeralContainerPatch', () => {
     ]);
   });
 
-  it('omits optional fields when not provided', () => {
-    const [container] = buildEphemeralContainerPatch('d', { image: 'i' }).spec
-      .ephemeralContainers;
-    expect(container).not.toHaveProperty('targetContainerName');
-    expect(container).not.toHaveProperty('command');
+  it('passes env through to the container', () => {
+    const env = [{ name: 'A', value: 'b' }];
+    const [container] = buildEphemeralContainerPatch('d', { image: 'i', env })
+      .spec.ephemeralContainers;
+    expect(container).toHaveProperty('env', env);
   });
 });
 

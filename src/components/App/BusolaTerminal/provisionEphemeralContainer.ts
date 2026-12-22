@@ -1,11 +1,5 @@
 import { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
 
-// TODO: once the exec-into-pod branch (#5228) is merged, wire this into a
-// PodDebugDialog modelled on PodExecDialog: after attachEphemeralContainer
-// resolves, set terminalSessionAtom (status 'attach', ConnectionType.Exec,
-// container = the ephemeral container name, command/args from
-// parseUserInputIntCommandLib) and open the terminal.
-
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 120_000;
 const NAME_SUFFIX_LENGTH = 5;
@@ -22,6 +16,7 @@ export type EphemeralContainerOptions = {
   image: string;
   targetContainerName?: string;
   command?: string[];
+  env?: { name: string; value: string }[];
 };
 
 // Ephemeral containers can't be removed or edited, so every attach needs a fresh name.
@@ -40,7 +35,7 @@ export function generateDebugContainerName(existingNames: string[] = []) {
 
 export function buildEphemeralContainerPatch(
   containerName: string,
-  { image, targetContainerName, command }: EphemeralContainerOptions,
+  { image, targetContainerName, command, env }: EphemeralContainerOptions,
 ) {
   return {
     spec: {
@@ -54,6 +49,7 @@ export function buildEphemeralContainerPatch(
           terminationMessagePolicy: 'File',
           ...(targetContainerName && { targetContainerName }),
           ...(command?.length && { command }),
+          ...(env?.length && { env }),
         },
       ],
     },

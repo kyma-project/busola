@@ -1177,6 +1177,7 @@ pods:
   accessible-name:
     logs: Logs panel
   buttons:
+    debug: Debug
     view-logs: View Logs
   description: <0>Pod</0> is the smallest and simplest Kubernetes object that represents a set of containers running on your cluster.
   headers:
@@ -1203,6 +1204,7 @@ pods:
     volume-mounts: Volume Mounts
     volumes: Volumes
   message:
+    debug-container-failed: Failed to start the debug container
     failed-to-download: Failed to download the logs
     no-logs-available: No logs available for the '{{containerName}}' container
   name_singular: Pod
@@ -1215,6 +1217,7 @@ pods:
     qos-class: QoS Class
   title: Pods
   tooltips:
+    debug-container: Attach a debug container with a shell and troubleshooting tools to this running container. It stays in the Pod until the Pod is deleted.
     no-restarts: None of the containers has restarted
 pv:
   csi:

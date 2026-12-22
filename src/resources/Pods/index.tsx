@@ -24,6 +24,7 @@ export type PodType = {
     }>;
     volumes?: Array<Record<string, any>>;
     nodeName?: string;
+    ephemeralContainers?: Array<{ name: string }>;
   };
   status: {
     conditions: Record<string, any>[];
