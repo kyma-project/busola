@@ -9,9 +9,10 @@ context('Test Companion Chat Error Handling', () => {
   });
 
   beforeEach(() => {
-    cy.mockPromptSuggestions();
-    cy.mockChatResponse();
-    cy.mockFollowups();
+    // nothing here checks a loading state, so answer quickly
+    cy.mockPromptSuggestions({ delay: 100 });
+    cy.mockChatResponse({ delay: 100 });
+    cy.mockFollowups({ delay: 100 });
   });
 
   it('error handling of followups', () => {
@@ -32,7 +33,9 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.wait('@getChatResponse');
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
+    cy.contains('.message-error', 'No suggestions available').should(
+      'be.visible',
+    );
 
     cy.get('@companion')
       .find('.chat-list > .context-group')
@@ -52,7 +55,6 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.wait('@getChatResponse');
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
 
     cy.get('@companion')
       .find('.chat-list > .context-group')
@@ -78,13 +80,11 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-
-    cy.wait(4000);
 
     cy.testChatLength(3);
 
@@ -105,7 +105,7 @@ context('Test Companion Chat Error Handling', () => {
       .find('ui5-button[design="Emphasized"]')
       .should('not.exist');
 
-    cy.mockChatResponse();
+    cy.mockChatResponse({ delay: 100 });
 
     cy.sendPrompt('Test');
 
@@ -151,12 +151,11 @@ context('Test Companion Chat Error Handling', () => {
     }).as('getChatResponse');
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-    cy.wait(1000);
 
     cy.testChatLength(2);
 
@@ -202,16 +201,15 @@ context('Test Companion Chat Error Handling', () => {
     }).as('getChatResponse');
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-    cy.wait(1000);
 
     cy.testChatLength(2);
 
-    cy.mockChatResponse();
+    cy.mockChatResponse({ delay: 100 });
 
     cy.get('@companion')
       .find('.chat-list')
@@ -225,7 +223,6 @@ context('Test Companion Chat Error Handling', () => {
     cy.wait('@getChatResponse').then((interception) => {
       expect(interception.request.body.query).to.equal('Test');
     });
-    cy.wait(1000);
 
     cy.testChatLength(3);
 
@@ -270,13 +267,11 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-
-    cy.wait(4000);
 
     cy.testChatLength(3);
 
@@ -314,13 +309,11 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-
-    cy.wait(4000);
 
     cy.testChatLength(3);
 
@@ -360,13 +353,11 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.resetCompanion();
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
-
-    cy.wait(4000);
 
     cy.testChatLength(3);
 
@@ -445,7 +436,7 @@ context('Test Companion Chat Error Handling', () => {
 
     cy.wait('@getChatResponse');
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     // Verify the message content is being displayed despite partial failure
     cy.get('@companion')
@@ -479,12 +470,12 @@ context('Test Companion Chat Error Handling', () => {
       .should('be.visible');
 
     // Send another message to verify the error notice persists
-    cy.mockChatResponse();
+    cy.mockChatResponse({ delay: 100 });
     cy.sendPrompt('Test');
 
     cy.wait('@getChatResponse');
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.message-context > .message-container')
@@ -537,7 +528,6 @@ context('Test Companion Chat Error Handling', () => {
       .find('textarea')
       .should('be.visible')
       .type(`Test success!`);
-    cy.wait(1000);
 
     cy.get('@companion')
       .find('ui5-textarea[placeholder="Message Joule..."]')
@@ -551,7 +541,7 @@ context('Test Companion Chat Error Handling', () => {
     cy.wait('@getChatResponse');
     cy.get('@getChatResponse.all').should('have.length', 1);
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list')
@@ -565,7 +555,6 @@ context('Test Companion Chat Error Handling', () => {
       .find('textarea')
       .should('be.visible')
       .type(`This prompt will test the warning!`);
-    cy.wait(1000);
 
     cy.get('@companion')
       .find('ui5-textarea[placeholder="Message Joule..."]')
@@ -580,7 +569,7 @@ context('Test Companion Chat Error Handling', () => {
     cy.wait('@getChatResponse');
     cy.get('@getChatResponse.all').should('have.length', 2);
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list')
@@ -596,7 +585,6 @@ context('Test Companion Chat Error Handling', () => {
       .type(
         `This prompt will exceed the token limit and cause an error indication!`,
       );
-    cy.wait(1000);
 
     cy.get('@companion')
       .find('ui5-textarea[placeholder="Message Joule..."]')

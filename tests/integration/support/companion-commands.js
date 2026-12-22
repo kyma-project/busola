@@ -36,6 +36,13 @@ Cypress.Commands.add('clickSuggestion', (index) => {
     .click();
 });
 
+// initial suggestions and follow-ups are rendered once their bubbles are there
+Cypress.Commands.add('waitForBubbles', () => {
+  cy.get('.kyma-companion')
+    .find('ui5-button.bubble-button')
+    .should('have.length', 5);
+});
+
 Cypress.Commands.add('testChatLength', (length) => {
   cy.get('.kyma-companion')
     .find('.chat-list')
@@ -43,10 +50,10 @@ Cypress.Commands.add('testChatLength', (length) => {
     .should('have.length', length);
 });
 
-Cypress.Commands.add('mockPromptSuggestions', () => {
+Cypress.Commands.add('mockPromptSuggestions', ({ delay = 750 } = {}) => {
   cy.intercept('POST', '/backend/ai-chat/suggestions', (req) => {
     req.reply({
-      delay: 750,
+      delay,
       body: {
         promptSuggestions: [
           'suggestion1',
@@ -61,7 +68,7 @@ Cypress.Commands.add('mockPromptSuggestions', () => {
   }).as('getPromptSuggestions');
 });
 
-Cypress.Commands.add('mockChatResponse', () => {
+Cypress.Commands.add('mockChatResponse', ({ delay = 750 } = {}) => {
   cy.intercept('POST', '/backend/ai-chat/messages', (req) => {
     const mockResponse =
       JSON.stringify({
@@ -74,7 +81,7 @@ Cypress.Commands.add('mockChatResponse', () => {
       }) + '\n';
 
     req.reply({
-      delay: 750,
+      delay,
       body: mockResponse,
     });
   }).as('getChatResponse');
@@ -156,10 +163,10 @@ Cypress.Commands.add('mockChatResponseWithIncorrectPlaceEdit', () => {
   }).as('mockChatResponseWithIncorrectPlaceEdit');
 });
 
-Cypress.Commands.add('mockFollowups', () => {
+Cypress.Commands.add('mockFollowups', ({ delay = 750 } = {}) => {
   cy.intercept('POST', '/backend/ai-chat/followup', (req) => {
     req.reply({
-      delay: 750,
+      delay,
       body: {
         promptSuggestions: [
           'followup1',
