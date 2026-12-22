@@ -39,6 +39,11 @@ jobs:
       - name: Merge with latest main
         if: inputs.trigger_env != 'release-trigger'
         uses: ./.github/actions/merge
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        name: Setup node
+        timeout-minutes: 2
+        with:
+          node-version: 26
       - name: Install k3d
         shell: bash
         env:
@@ -49,11 +54,6 @@ jobs:
         run: |
           ./.github/scripts/provision_k3d_for_kyma.sh | tee kyma-provision.log
           ./.github/scripts/install-kyma.sh | tee kyma-alpha-deploy.log
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        name: Setup node
-        timeout-minutes: 5
-        with:
-          node-version: 26
       - name: Build Busola Docker Image
         shell: bash
         run: docker build -t "${IMG}" -f Dockerfile . | tee busola-build.log
@@ -76,6 +76,7 @@ jobs:
       - name: Uploads artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
+        timeout-minutes: 2
         with:
           name: cypress-${{ github.job }}
           path: tests/integration/cypress
@@ -83,6 +84,7 @@ jobs:
       - name: Upload Kyma Dashboard logs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
+        timeout-minutes: 2
         with:
           name: kyma-dashboard-logs-${{ github.job }}
           path: |
