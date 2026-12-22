@@ -32,7 +32,7 @@ context('Test Companion Chat Behavior', () => {
       .find('.context-label')
       .contains('Namespace - default');
 
-    cy.wait(2000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list > *')
@@ -67,7 +67,6 @@ context('Test Companion Chat Behavior', () => {
       expect(body).to.have.property('clientCertificateData');
       expect(body).to.have.property('clientKeyData');
     });
-    cy.wait(1000);
 
     cy.get('@companion')
       .find('.chat-list > *')
@@ -156,7 +155,7 @@ context('Test Companion Chat Behavior', () => {
     cy.wait('@getFollowUpSuggestions').then((interception) => {
       expect(interception.request.body['sessionId']).to.equal('test-id');
     });
-    cy.wait(2500);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list > *')
@@ -233,7 +232,7 @@ context('Test Companion Chat Behavior', () => {
     cy.wait('@getFollowUpSuggestions').then((interception) => {
       expect(interception.request.body['sessionId']).to.equal('test-id');
     });
-    cy.wait(2500);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list > *')
@@ -388,7 +387,7 @@ context('Test Companion Chat Behavior', () => {
       expect(body.query).to.deep.equal('followup5');
       expect(body.sessionId).to.deep.equal('test-id');
     });
-    cy.wait(1000);
+    cy.waitForBubbles();
   });
 
   it('resetting chat works correctly', () => {
@@ -446,7 +445,7 @@ context('Test Companion Chat Behavior', () => {
       expect(body.groupVersion).to.deep.equal('v1');
       expect(body.namespace).to.deep.equal('default');
     });
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('.chat-list > *')
@@ -507,7 +506,7 @@ context('Test Companion Chat Behavior', () => {
       .should('be.disabled');
 
     cy.wait('@getPromptSuggestions');
-    cy.wait(1000);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('ui5-textarea[placeholder="Message Joule..."]')
@@ -548,7 +547,7 @@ context('Test Companion Chat Behavior', () => {
       .should('be.disabled');
 
     cy.wait('@getFollowUpSuggestions');
-    cy.wait(2500);
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('ui5-textarea[placeholder="Message Joule..."]')
@@ -572,7 +571,6 @@ context('Test Companion Chat Behavior', () => {
       .find('textarea')
       .click()
       .type('Create Deployment{enter}');
-    cy.wait(1000);
 
     cy.get('@companion').find('ui5-button[accessible-name="Place"]').click();
 
@@ -600,7 +598,6 @@ context('Test Companion Chat Behavior', () => {
       .find('textarea')
       .click()
       .type('Create Deployment{enter}');
-    cy.wait(1000);
 
     cy.get('@companion').find('ui5-button[accessible-name="Replace"]').click();
     cy.wait(1000);
@@ -615,7 +612,6 @@ context('Test Companion Chat Behavior', () => {
     cy.contains('Deployment updated').should('be.visible');
 
     cy.inspectTab('View');
-    cy.wait(5000);
 
     cy.contains('ui5-form-item', 'Replicas').contains('2').should('be.visible');
 
@@ -633,7 +629,11 @@ context('Test Companion Chat Behavior', () => {
       .find('textarea')
       .click()
       .type('Create Deployment{enter}');
-    cy.wait(1000);
+
+    // the button would come with the answer, so wait until it's rendered
+    cy.wait('@mockChatResponseWithIncorrectPlaceNew');
+    cy.wait('@getFollowUpSuggestions');
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('ui5-button[accessible-name="Place"]')
@@ -650,7 +650,11 @@ context('Test Companion Chat Behavior', () => {
       .find('textarea')
       .click()
       .type('Create Deployment{enter}');
-    cy.wait(1000);
+
+    // the button would come with the answer, so wait until it's rendered
+    cy.wait('@mockChatResponseWithIncorrectPlaceEdit');
+    cy.wait('@getFollowUpSuggestions');
+    cy.waitForBubbles();
 
     cy.get('@companion')
       .find('ui5-button[accessible-name="Replace"]')

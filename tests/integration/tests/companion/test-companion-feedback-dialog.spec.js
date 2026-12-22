@@ -9,7 +9,8 @@ context('Test Companion Feedback Dialog', () => {
   });
 
   beforeEach(() => {
-    cy.mockPromptSuggestions();
+    // nothing here checks a loading state, so answer quickly
+    cy.mockPromptSuggestions({ delay: 100 });
     cy.intercept('POST', '/backend/ai-chat/messages', (req) => {
       const mockResponse =
         JSON.stringify({
@@ -22,12 +23,12 @@ context('Test Companion Feedback Dialog', () => {
         }) + '\n';
 
       req.reply({
-        delay: 750,
+        delay: 100,
         body: mockResponse,
       });
     }).as('getChatFeedbackResponse');
 
-    cy.mockFollowups();
+    cy.mockFollowups({ delay: 100 });
     cy.clearLocalStorage();
   });
 
@@ -43,8 +44,7 @@ context('Test Companion Feedback Dialog', () => {
     cy.get('.kyma-companion')
       .as('companion')
       .get('ui5-button[tooltip="Close"]')
-      .click()
-      .wait(500);
+      .click();
 
     cy.get('ui5-dialog[header-text="Joule Feedback"]')
       .find('ui5-button[design="Default"]')
@@ -52,8 +52,7 @@ context('Test Companion Feedback Dialog', () => {
       .should('be.visible')
       .click({ force: true });
 
-    cy.wait(1000);
-    cy.window().then((win) => {
+    cy.window().should((win) => {
       expect(win.localStorage.getItem('show-feedback-status')).to.eq(
         'DISMISSED_ONCE',
       );
@@ -72,12 +71,12 @@ context('Test Companion Feedback Dialog', () => {
     cy.get('.kyma-companion')
       .as('companion')
       .get('ui5-button[tooltip="Close"]')
-      .click()
-      .wait(500);
+      .click();
 
     cy.get('ui5-dialog[header-text="Joule Feedback"]')
       .find('ui5-button[design="Default"]')
       .contains('Close')
+      .should('be.visible')
       .click({ force: true });
 
     cy.openCompanion();
@@ -91,16 +90,15 @@ context('Test Companion Feedback Dialog', () => {
     cy.get('.kyma-companion')
       .as('companion')
       .get('ui5-button[tooltip="Close"]')
-      .click()
-      .wait(500);
+      .click();
 
     cy.get('ui5-dialog[header-text="Joule Feedback"]')
       .find('ui5-button[design="Default"]')
       .contains('Close')
+      .should('be.visible')
       .click({ force: true });
 
-    cy.wait(1000);
-    cy.window().then((win) => {
+    cy.window().should((win) => {
       expect(win.localStorage.getItem('show-feedback-status')).to.eq('NO_SHOW');
     });
   });
@@ -117,8 +115,7 @@ context('Test Companion Feedback Dialog', () => {
     cy.get('.kyma-companion')
       .as('companion')
       .get('ui5-button[tooltip="Close"]')
-      .click()
-      .wait(500);
+      .click();
 
     cy.get('ui5-dialog[header-text="Joule Feedback"]')
       .should('be.visible')
@@ -126,8 +123,7 @@ context('Test Companion Feedback Dialog', () => {
       .should('be.visible')
       .click({ force: true });
 
-    cy.wait(1000);
-    cy.window().then((win) => {
+    cy.window().should((win) => {
       expect(win.localStorage.getItem('show-feedback-status')).to.eq('NO_SHOW');
     });
   });
@@ -164,8 +160,7 @@ context('Test Companion Feedback Dialog', () => {
     cy.get('.kyma-companion')
       .as('companion')
       .get('ui5-button[tooltip="Close"]')
-      .click()
-      .wait(500);
+      .click();
 
     cy.get('ui5-dialog[header-text="Joule Feedback"]').should('be.visible');
   });

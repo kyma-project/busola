@@ -30,11 +30,9 @@ context('Test Companion UI', () => {
 
     it('Welcome screen should be visible on first open', () => {
       cy.openCompanion();
-      cy.wait(3000);
       cy.get('.kyma-companion').as('companion');
 
       cy.wait('@getPromptSuggestions');
-      cy.wait(1000);
 
       cy.get('@companion')
         .find('.chat-initial-screen')
@@ -127,7 +125,7 @@ context('Test Companion UI', () => {
         .find('li[part="native-li"]')
         .click({ force: true });
 
-      cy.wait(1000);
+      cy.url().should('match', /\/clusters$/);
 
       cy.get('@shellbar')
         .find('ui5-shellbar-item[icon="da"]')
