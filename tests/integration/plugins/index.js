@@ -59,6 +59,7 @@ module.exports = (on, config) => {
   config.expose.STORAGE_CLASS_NAME = randomName;
   config.expose.APP_NAME = randomName;
   config.env.ACC_AMP_TOKEN = process.env.ACC_AMP_TOKEN;
+  config.env.ACC_DUMP_DIR = process.env.ACC_DUMP_DIR;
   config.expose.IS_PR = process.env.IS_PR;
   config.expose.AMP_REPORT_NAME = reportName;
   config.expose.DOMAIN = config.env.DOMAIN;

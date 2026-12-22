@@ -1,0 +1,45 @@
+[
+  {
+    "label": "Deployments list",
+    "url": "http://localhost:8080/cluster/local/namespaces/default/deployments",
+    "title": "Deployments — Busola",
+    "concerns": [
+      {
+        "_path": "ui5-input#deploy-search|:host>input",
+        "_engineTestId": 143,
+        "_attribute": "This form field does not have an associated label.",
+        "_bestPracticeId": 143,
+        "_element": "<input type=\"text\" />",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Associate the form field with a visible label, or add an aria-label / aria-labelledby attribute, so assistive technology can announce its purpose."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": null,
+        "_severity": null,
+        "_noticeability": null,
+        "_tractability": null,
+        "_bestPracticeDetailsUrl": null,
+        "_bestPracticeStandards": null
+      },
+      {
+        "_path": "ui5-table#deploys-table thead th:nth-child(2)",
+        "_engineTestId": 455,
+        "_attribute": "The contrast ratio of the text against its background is below 4.5:1.",
+        "_bestPracticeId": 455,
+        "_element": "<th style=\"color:#9b9b9b;background:#ffffff\">Status</th>",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Increase the text/background contrast ratio to at least 4.5:1 for normal text by using a darker foreground token."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": null,
+        "_severity": null,
+        "_noticeability": null,
+        "_tractability": null,
+        "_bestPracticeDetailsUrl": null,
+        "_bestPracticeStandards": null
+      }
+    ]
+  }
+]
