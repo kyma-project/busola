@@ -1,20 +1,5 @@
 /// <reference types="cypress" />
 
-// eslint-disable-next-line @typescript-eslint/no-namespace
-declare namespace Cypress {
-  interface Cypress {
-    skipAfterFail(options?: { skipAllSuits?: boolean }): void;
-  }
-  interface Chainable {
-    handleExceptions(): Chainable;
-    setUpContinuum(configFilePath: string): Chainable;
-    loginAndSelectCluster(params?: unknown): Chainable;
-    runAllAccessibilityTests(): Chainable;
-    printAccessibilityTestResults(): Chainable;
-    dumpAccessibilityConcerns(label: string): Chainable;
-  }
-}
-
 // GENERATED, GIT-IGNORED, TEMPORARY.
 // The accessibility-audit skill copies this template to
 // tests/accessibility/_audit.spec.js, fills the {{PLACEHOLDER}} tokens for the

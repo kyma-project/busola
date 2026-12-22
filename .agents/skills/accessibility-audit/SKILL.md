@@ -69,7 +69,7 @@ The standards a concern violates come from the concern's own `_bestPracticeStand
 Always run through a **single generated throwaway spec** `tests/accessibility/_audit.spec.js` —
 this is the only place `dumpAccessibilityConcerns` is called, and it keeps every write inside the
 temp file the skill deletes (the committed `test-acc-*.spec.js` specs are **never** edited). Copy
-`.agents/skills/accessibility-audit/templates/audit-view.spec.template.ts` and fill, **one
+`.agents/skills/accessibility-audit/templates/audit-view.spec.template.js` and fill, **one
 `it` block per requested view**, so a list of views produces one spec that dumps each in turn
 (the dump command accumulates all views into one `concerns.json`). For each view fill:
 
