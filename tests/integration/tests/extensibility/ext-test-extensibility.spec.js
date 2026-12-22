@@ -74,8 +74,8 @@ context('Test Extensibility Create/Update', () => {
       .contains('ui5-button:visible', 'Create')
       .click();
     cy.get('ui5-dialog.error-modal')
-      .should('be.visible')
-      .contains('Fill in required fields: Resource');
+      .contains('Fill in required fields: Resource')
+      .should('be.visible');
     cy.get('ui5-dialog.error-modal').contains('ui5-button', 'Close').click();
 
     chooseComboboxOption('[id="combobox-input"]', 'potato', true);
