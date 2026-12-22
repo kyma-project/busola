@@ -36,12 +36,14 @@ interface ContainersDataProps {
   type: string;
   containers: ContainerType[];
   statuses: StatusType[];
+  onDebug?: (containerName: string) => void;
 }
 
 export default function ContainersData({
   type,
   containers,
   statuses,
+  onDebug,
 }: ContainersDataProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -90,6 +92,17 @@ export default function ContainersData({
                 >
                   {t('pods.buttons.view-logs')}
                 </Button>
+                {onDebug && (
+                  <Button
+                    accessibleName={'debug-container-' + container.name}
+                    icon="command-line-interfaces"
+                    disabled={!status.state?.running}
+                    tooltip={t('pods.tooltips.debug-container')}
+                    onClick={() => onDebug(container.name)}
+                  >
+                    {t('pods.buttons.debug')}
+                  </Button>
+                )}
               </Toolbar>
               <ResourceDetailsFormItem
                 label={t('common.headers.status')}

@@ -5,6 +5,14 @@ const POD_TTL_MS = 60 * 60 * 1000;
 const POD_POLL_INTERVAL_MS = 2000;
 const POD_POLL_TIMEOUT_MS = 120_000;
 
+export const TOOLBOX_SHELL_COMMAND = ['/bin/bash'];
+export const TOOLBOX_SHELL_ENV = [
+  {
+    name: 'PROMPT_COMMAND',
+    value: 'printf "%*s\\r" "${COLUMNS:-80}" ""',
+  },
+];
+
 export async function generateTerminalPodName(
   clusterServer: string,
   credential: string,
@@ -42,18 +50,10 @@ function buildPodManifest(
             requests: { cpu: '100m', memory: '128Mi' },
             limits: { cpu: '500m', memory: '256Mi' },
           },
-          command: ['/bin/bash'],
+          command: TOOLBOX_SHELL_COMMAND,
           stdin: true,
           tty: true,
-          // Prints COLUMNS spaces + \r before each prompt: if the cursor is
-          // mid-line (e.g. curl output without a trailing newline) the spaces
-          // wrap to the next line so the prompt never shares a line with output.
-          env: [
-            {
-              name: 'PROMPT_COMMAND',
-              value: 'printf "%*s\\r" "${COLUMNS:-80}" ""',
-            },
-          ],
+          env: TOOLBOX_SHELL_ENV,
         },
       ],
       restartPolicy: 'Never',

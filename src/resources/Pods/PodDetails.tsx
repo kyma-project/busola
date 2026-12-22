@@ -23,6 +23,7 @@ import { useSetAtom } from 'jotai';
 import { showTerminalAtom } from 'state/showTerminalAtom';
 import { useFeature } from 'hooks/useFeature';
 import { configFeaturesNames } from 'state/types';
+import { useAttachDebugContainer } from 'components/App/BusolaTerminal/useAttachDebugContainer';
 
 type PodDetailsProps = {
   resourceName: string;
@@ -51,6 +52,7 @@ export function PodDetails({
   const { isEnabled: isTerminalEnabled } = useFeature(
     configFeaturesNames.TERMINAL,
   );
+  const attachDebugContainer = useAttachDebugContainer();
 
   const Events = () => (
     <EventsList
@@ -169,6 +171,12 @@ export function PodDetails({
       type={t('pods.labels.containers')}
       containers={resource.spec.containers}
       statuses={resource.status.containerStatuses}
+      onDebug={
+        isTerminalEnabled
+          ? (containerName) =>
+              attachDebugContainer(resource as PodType, containerName)
+          : undefined
+      }
     />
   );
   const InitContainers = (resource: Record<string, any>) => (
