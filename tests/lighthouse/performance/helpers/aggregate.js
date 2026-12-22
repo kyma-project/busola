@@ -1,4 +1,6 @@
-export { median } from '../../lib/aggregate.js';
+import { median } from '../../lib/aggregate.js';
+
+export { median };
 
 export function isValidMeasurement(n) {
   return typeof n === 'number' && Number.isFinite(n) && n > 0;
