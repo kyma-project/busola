@@ -19,7 +19,5 @@ sudo install -m 0755 "$K3D_BINARY" /usr/local/bin/k3d
 
 k3d cluster create k3dCluster \
   --agents 1 \
-  --port 80:80@loadbalancer \
-  --port 443:443@loadbalancer \
   --wait
 kubectl wait --for=condition=Ready nodes --all --timeout=120s
