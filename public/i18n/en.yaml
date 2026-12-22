@@ -1491,6 +1491,8 @@ settings:
         description: Optimized contrast and accessibility for dark environments
         title: High-Contrast White
     title: Appearance
+  buttons:
+    restore: Restore Defaults
   general:
     description: Cluster interaction, resource validation
     disableResourceProtection: Allow for modification of protected resources
@@ -1526,6 +1528,12 @@ settings:
     results-per-page: Results per page
     title: Other
     total-items: '{{itemsCount}} items'
+  terminal:
+    command-label: Default Command
+    general: General
+    image-description-warning: Busola provided image with basic safe tools to run, you can change it at your own risk
+    image-label: Default Image
+    title: Terminal
   theme: Theme
 stateful-sets:
   description: <0>Stateful Set</0> is used for the management of Pods' deployment and scaling.
