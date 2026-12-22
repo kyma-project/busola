@@ -1,4 +1,5 @@
 import './exceptions';
+import './visible-selector';
 import './commands';
 import './companion-commands';
 import './create-edit-support';
