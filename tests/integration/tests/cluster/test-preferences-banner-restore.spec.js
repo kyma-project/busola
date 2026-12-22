@@ -1,5 +1,11 @@
 /// <reference types="cypress" />
 
+const openOtherSettings = () => {
+  cy.openSettingsMenu();
+  cy.contains('Cluster interaction').click();
+  cy.get('.settings-dialog').inspectTab('Other');
+};
+
 context('Preferences - Restore Dismissed Banners', () => {
   Cypress.skipAfterFail();
 
@@ -10,13 +16,7 @@ context('Preferences - Restore Dismissed Banners', () => {
 
   it('should disable restore button when no banners are dismissed', () => {
     cy.goToClusterOverview();
-    cy.openSettingsMenu();
-    cy.get('ui5-list')
-      .find('ui5-li-custom')
-      .then((items) => {
-        cy.wrap(items).eq(2).click();
-      });
-    cy.get('ui5-tab-container').find('ui5-tab').contains('Other').click();
+    openOtherSettings();
 
     // Restore button should be disabled when no banners are dismissed
     cy.contains('ui5-button', 'Restore all').should('be.disabled');
@@ -25,13 +25,7 @@ context('Preferences - Restore Dismissed Banners', () => {
   it('should enable restore button when banners are dismissed', () => {
     cy.goToClusterOverview();
     cy.get('ui5-button.decline-button').first().click();
-    cy.openSettingsMenu();
-    cy.get('ui5-list')
-      .find('ui5-li-custom')
-      .then((items) => {
-        cy.wrap(items).eq(2).click();
-      });
-    cy.get('ui5-tab-container').find('ui5-tab').contains('Other').click();
+    openOtherSettings();
 
     // Restore button should be enabled when banners are dismissed
     cy.contains('ui5-button', 'Restore all').should('not.be.disabled');
@@ -42,20 +36,14 @@ context('Preferences - Restore Dismissed Banners', () => {
 
     cy.get('ui5-button.decline-button').first().click();
 
-    cy.openSettingsMenu();
-    cy.get('ui5-list')
-      .find('ui5-li-custom')
-      .then((items) => {
-        cy.wrap(items).eq(2).click();
-      });
-    cy.get('ui5-tab-container').find('ui5-tab').contains('Other').click();
+    openOtherSettings();
 
     cy.contains('ui5-button', 'Restore all').click();
 
     // Button should be immediately disabled (atom reactivity)
     cy.contains('ui5-button', 'Restore all').should('be.disabled');
 
-    cy.contains('ui5-button', 'Close').click();
+    cy.get('.settings-dialog').contains('ui5-button', 'Close').click();
 
     // Banners should reappear without reload (atom reactivity)
     cy.get('ui5-button.decline-button').should('have.length.greaterThan', 0);
