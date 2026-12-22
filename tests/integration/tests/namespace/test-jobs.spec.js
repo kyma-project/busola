@@ -109,10 +109,13 @@ context('Test Jobs', () => {
     cy.wait(500);
 
     // controlled-by
+    // no .should() in the middle of a chain: Cypress wouldn't re-query after a re-render
+    cy.get('ui5-card').should('contain.text', 'Controlled By');
     cy.get('ui5-card')
-      .should('contain.text', 'Controlled By')
       .find('ul.controlled-by-list')
-      .should('contain.text', 'Job')
+      .should('contain.text', 'Job');
+    cy.get('ui5-card')
+      .find('ul.controlled-by-list')
       .find('ui5-link')
       .contains(`(${JOB_NAME})`)
       .should('be.visible');
@@ -136,7 +139,6 @@ context('Test Jobs', () => {
     // back to job
     cy.get('ui5-card')
       .find('ul.controlled-by-list')
-      .should('contain.text', 'Job')
       .find('ui5-link')
       .contains(`(${JOB_NAME})`)
       .click();
