@@ -22,7 +22,7 @@ on:
       - 'Dockerfile'
       - 'nginx/nginx.conf'
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/busola-build.yml'
       - 'kyma/**'

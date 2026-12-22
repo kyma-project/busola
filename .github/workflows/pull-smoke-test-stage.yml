@@ -2,7 +2,7 @@ name: PR Kyma Dashboard Smoke Tests Stage
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/pull-smoke-test-stage.yml'
       - '.github/scripts/**'

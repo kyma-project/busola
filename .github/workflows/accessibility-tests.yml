@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '0 6 * * 1'
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/accessibility-tests.yml'
       - '.github/scripts/**'

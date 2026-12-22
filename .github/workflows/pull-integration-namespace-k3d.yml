@@ -2,7 +2,7 @@ name: PR Integration Namespace Tests
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/pull-integration-namespace-k3d.yml'
       - '.github/scripts/**'

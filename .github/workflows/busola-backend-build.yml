@@ -17,7 +17,7 @@ on:
       - 'package-lock.json'
 
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/busola-backend-build.yml'
       - 'backend/**'
