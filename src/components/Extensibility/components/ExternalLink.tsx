@@ -8,7 +8,7 @@ import { useJsonata } from '../hooks/useJsonata';
 
 import { Button, Icon, Link, ToolbarButton } from '@ui5/webcomponents-react';
 import { isNil } from 'lodash';
-import { sanitizeURLSync } from 'url-sanitizer';
+import { safeExternalUrl } from 'shared/utils/safeExternalUrl';
 
 const makeHref = ({ linkObject, value }: { linkObject: any; value: any }) => {
   const [link, linkError] = linkObject;
@@ -21,7 +21,7 @@ const makeHref = ({ linkObject, value }: { linkObject: any; value: any }) => {
         ? value
         : `https://${value}`;
   }
-  return sanitizeURLSync(link || href) ?? '';
+  return safeExternalUrl(link || href);
 };
 
 interface ExternalLinkProps {
