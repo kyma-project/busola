@@ -167,6 +167,10 @@ const submitAccessibilityConcernsToAMP = (
   });
 };
 
+// Accumulates one entry per dumpAccessibilityConcerns call so that several views audited in a
+// single spec end up in one concerns.json. This is module-level state: Cypress reloads the support
+// file for every spec, so the array resets per spec file — fine for the audit skill, which runs a
+// single generated spec. The whole file is rewritten on each call (cheap at this scale).
 let accessibilityDumpEntries = [];
 
 const dumpAccessibilityConcerns = (label) => {

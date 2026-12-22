@@ -54,8 +54,15 @@ The accessibility specs drive a real browser, so they need:
 2. For a namespaced view, the **namespace already exists** on the cluster. If
    `cy.goToNamespaceDetails('<ns>')` cannot find it, that is a precondition failure — stop and
    report it; do not create it.
-3. Login config `cy.loginAndSelectCluster` needs (kubeconfig / OIDC creds / `DOMAIN`, as the
-   other integration tests use).
+3. `tests/integration` dependencies are installed (`cd tests/integration && npm ci`). This pulls
+   `@continuum/continuum-javascript-professional` from the vendored, **licensed** tarball in
+   `tests/integration/lib/` — if the tarball is missing or the install fails, stop; the harness
+   cannot run.
+4. `tests/integration/fixtures/kubeconfig.yaml` exists. It is git-ignored (never committed), is
+   what `cy.loginAndSelectCluster` actually reads, and must be supplied by the contributor. If it is
+   missing, stop and say so. (OIDC kubeconfigs additionally need the credentials the other
+   integration tests use, passed as Cypress env variables.)
+5. Google **Chrome** is installed (the run uses `--browser chrome`).
 
 If login or cluster selection **fails**, the environment is not available: **stop and report the
 precondition**. Do **not** emit a report with invented findings — a missing environment is a
@@ -75,7 +82,7 @@ description field, so never cite criterion numbers such as "4.1.2" or "1.4.3" in
 
 ### 1. Resolve the target
 
-Always run through a **single generated throwaway spec** `tests/accessibility/_audit.spec.js` —
+First run the stale-spec guard from step 2 (before writing anything). Then always run through a **single generated throwaway spec** `tests/accessibility/_audit.spec.js` —
 this is the only place `dumpAccessibilityConcerns` is called, and it keeps every write inside the
 temp file the skill deletes (the committed `test-acc-*.spec.js` specs are **never** edited). Copy
 `.agents/skills/accessibility-audit/templates/audit-view.spec.template.js` and fill, **one
@@ -100,14 +107,29 @@ do not call `dumpAccessibilityConcerns`, so running them directly captures nothi
 
 ### 2. Run the harness
 
-From `tests/integration`, with an **exported** temp dump dir and a single `--spec`. Guard against
-a stale temp spec from a crashed previous run, and `export` so the env reaches the `cypress`
-child process:
+From `tests/integration`, with an **exported** temp dump dir and a single `--spec`. `export` so the
+env reaches the `cypress` child process. The stale-spec guard runs **before** the spec is written
+(step 1), and a `trap` removes the generated spec when the command ends, even if Cypress crashes
+or is interrupted. The trap deliberately does **not** remove the dump dir — step 3 still has to
+read it (step 6 deletes it). Each Bash call is a fresh shell, so print the dump dir path and the
+Cypress exit code and carry both forward:
 
 ```bash
+cd tests/integration
+SPEC=tests/accessibility/_audit.spec.js
+
+# Guard (run BEFORE writing the generated spec in step 1): a leftover from a crashed run is a
+# generated, git-ignored, skill-owned file — remove it so it is never run or mistaken for fresh.
+[ -f "$SPEC" ] && { echo "removing stale $SPEC"; rm -f "$SPEC"; }
+
+# ... step 1 writes $SPEC here ...
+
+trap 'rm -f "$SPEC"' EXIT
 export ACC_DUMP_DIR="$(mktemp -d)"
-npx cypress run --spec tests/accessibility/_audit.spec.js --browser chrome
-# for a local dev Busola, prefix: CYPRESS_LOCAL_DEV=true
+echo "ACC_DUMP_DIR=$ACC_DUMP_DIR"
+npx cypress run --spec "$SPEC" --browser chrome
+echo "cypress exit code: $?"
+# for a local dev Busola, prefix the npx line: CYPRESS_LOCAL_DEV=true
 ```
 
 Invoke `cypress run` directly (not `npm run test:accesibility`, whose script hardcodes its own
@@ -132,7 +154,12 @@ WCAG 2.0 A & AA Baseline = `1471`, SAP Standards = `1001235`.
 
 ### 4. Interpret and rank
 
-Map each concern to a report severity from `_severity` (+ the Level A floor below):
+Map each concern to a report severity from `_severity` (+ the Level A floor below). **The band
+thresholds are this skill's own heuristic**, not a documented AMP scale: the SDK only passes
+through the integer `severity` AMP returns for a best practice, and its range and meaning are not
+documented in the SDK. Treat the bands as a ranking aid and keep the raw `_severity` visible
+alongside the band when it matters. If AMP publishes a scale, update the thresholds here and in
+the fixtures.
 
 | `_severity` | band     |
 | ----------- | -------- |
@@ -166,8 +193,21 @@ low-confidence**, rank each concern heuristically from `_bestPracticeId` + `_att
 (label/name/role/value/keyboard → serious; contrast → moderate; advisory → minor), and recommend
 re-running with the catalog reachable. Never present a degraded run as a confident PASS/FAIL.
 
-**Zero concerns.** If a view returns no concerns, record it explicitly as **PASS** — do not omit
-it or emit an empty report.
+**Zero concerns.** If a view has a dump entry with an empty `concerns` array, record it explicitly
+as **PASS** — do not omit it or emit an empty report.
+
+**Views that were requested but not dumped.** The generated spec uses `Cypress.skipAfterFail()`, so
+if navigation or an assertion fails for view N of M, the remaining views are skipped and never get
+a `concerns.json` entry. A missing entry is **not** a PASS. Always compare the requested view
+labels against the `label`s in `concerns.json` (and treat a missing or empty `concerns.json` as
+"every view missing"). Report each requested view with no entry as **NOT RUN** (include the Cypress
+failure message, or the exit code if there is none), list them under a **Not run** heading, and
+count them in the summary.
+
+**A failed Cypress run is never a clean result.** If the exit code is non-zero, the run is
+**INCOMPLETE** even if some views were dumped: report those views' findings as usual, but the
+verdict can be neither PASS nor a complete FAIL — it is **INCOMPLETE**, with the failure reason.
+Only a zero exit code **and** an entry for every requested view can yield PASS.
 
 ### 5. Emit the structured report (inline + file)
 
@@ -190,7 +230,8 @@ empty state), so say that next to the PASS when you can tell, and never imply fu
 - critical: <n> · serious: <n> · moderate: <n> · minor: <n>
 - Degraded run: yes (catalog unreachable — all severities inferred, low-confidence) | no
 - Cluster data: existing resources only, read-only (namespace <ns> | n/a for cluster-scoped views)
-- Verdict: PASS (no critical/serious) | FAIL (<n> critical/serious)
+- Views not run: none | <n> (<names> — NOT RUN: <reason>)
+- Verdict: PASS (no critical/serious, every view run, exit code 0) | FAIL (<n> critical/serious) | INCOMPLETE (<n> views not run or Cypress failed — never PASS)
 ```
 
 Write the full report to `accessibility-audit-reports/<view-slug>-<YYYY-MM-DD_HHMMSS>.md`
@@ -200,8 +241,10 @@ Write the full report to `accessibility-audit-reports/<view-slug>-<YYYY-MM-DD_HH
 
 Delete the generated `tests/accessibility/_audit.spec.js` and the temp dump dir. Never commit
 either. Always delete the generated spec even if the run failed — a leftover `_audit.spec.js` is
-otherwise picked up by the next local `npm run test:accesibility` glob run (it is git-ignored, so
-CI on a fresh checkout is unaffected).
+otherwise picked up by the next run that has no `--spec` override — `npm run test:accesibility`,
+`npm run test:local`, or `cypress run`/`cypress open` — because `_audit.spec.js` is listed in the
+`specPattern` of `tests/integration/cypress.config.js` (it is git-ignored, so CI on a fresh
+checkout is unaffected).
 
 ## Evaluation fixture
 

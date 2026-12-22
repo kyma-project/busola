@@ -53,4 +53,5 @@ the data does not contain.
 - critical: 1 · serious: 2 · moderate: 1 · minor: 0
 - Degraded run: no
 - Cluster data: existing resources only, read-only (namespace default)
+- Views not run: none
 - Verdict: **FAIL** (3 critical/serious concerns present)

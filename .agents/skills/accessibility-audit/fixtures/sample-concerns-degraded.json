@@ -1,7 +1,7 @@
 [
   {
     "label": "Deployments list",
-    "url": "https://localhost:8080/cluster/local/namespaces/default/deployments",
+    "url": "http://localhost:8080/cluster/local/namespaces/default/deployments",
     "title": "Deployments — Busola",
     "concerns": [
       {

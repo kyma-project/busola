@@ -33,4 +33,5 @@ low-confidence and ranks are inferred from `_bestPracticeId` + `_attribute` keyw
 - Degraded run: **yes** (catalog unreachable — all severities inferred)
 - Cluster data: existing resources only, read-only (namespace default)
 - Note: degraded runs are unfiltered (no standards-based filtering), so concerns may not all map to a configured standard
+- Views not run: none
 - Verdict: **FAIL (low-confidence)** — re-run with the AMP best-practice catalog reachable to confirm

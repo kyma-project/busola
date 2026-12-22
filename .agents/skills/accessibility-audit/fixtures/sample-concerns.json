@@ -1,7 +1,7 @@
 [
   {
     "label": "Pods list",
-    "url": "https://localhost:8080/cluster/local/namespaces/default/pods",
+    "url": "http://localhost:8080/cluster/local/namespaces/default/pods",
     "title": "Pods — Busola",
     "concerns": [
       {
@@ -116,7 +116,7 @@
   },
   {
     "label": "Cluster Overview",
-    "url": "https://localhost:8080/cluster/local/overview",
+    "url": "http://localhost:8080/cluster/local/overview",
     "title": "Cluster Overview — Busola",
     "concerns": []
   }
