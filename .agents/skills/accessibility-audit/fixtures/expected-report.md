@@ -52,4 +52,5 @@ the data does not contain.
 - Views audited: 2 (Pods list, Cluster Overview)
 - critical: 1 · serious: 2 · moderate: 1 · minor: 0
 - Degraded run: no
+- Cluster data: existing resources only, read-only (namespace default)
 - Verdict: **FAIL** (3 critical/serious concerns present)

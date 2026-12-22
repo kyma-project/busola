@@ -42,12 +42,19 @@ Parse `$ARGUMENTS` and the conversation for the target:
 
 If no target is given, **ask the user** which view(s) to audit. **Do not guess a view.**
 
+**Namespaced views** (Pods, Deployments, Cron Jobs, …) also need a **namespace** — take it from the
+request, otherwise **ask**; do not guess one. The skill audits an **existing** namespace as-is (see
+"Cluster state: read-only" below); it never creates one.
+
 ## Preconditions — check before running
 
 The accessibility specs drive a real browser, so they need:
 
 1. A **running cluster** and a **running Busola** (frontend on 8080, backend on 3001 — `npm start`).
-2. Login config `cy.loginAndSelectCluster` needs (kubeconfig / OIDC creds / `DOMAIN`, as the
+2. For a namespaced view, the **namespace already exists** on the cluster. If
+   `cy.goToNamespaceDetails('<ns>')` cannot find it, that is a precondition failure — stop and
+   report it; do not create it.
+3. Login config `cy.loginAndSelectCluster` needs (kubeconfig / OIDC creds / `DOMAIN`, as the
    other integration tests use).
 
 If login or cluster selection **fails**, the environment is not available: **stop and report the
@@ -81,9 +88,14 @@ temp file the skill deletes (the committed `test-acc-*.spec.js` specs are **neve
 - `{{VISIBLE_ASSERT}}` — an assertion the view rendered (e.g.
   `cy.contains('ui5-title', '<Title>').should('be.visible')`).
 
+**Namespaced views:** `{{NAVIGATION_STEPS}}` must first enter the user's namespace, e.g.
+`cy.goToNamespaceDetails('<ns>'); cy.navigateTo('Workloads', 'Pods');`. Do **not** call
+`createNamespace`, `loadFiles`, `saveChanges`, or any other command that creates, edits, or
+deletes cluster resources.
+
 **Reusing an existing spec's steps (B fallback):** if a `tests/accessibility/test-acc-*.spec.js`
-already navigates to the requested view, copy its navigation steps into the generated spec rather
-than inventing them — but still run through the generated `_audit.spec.js` (the existing specs
+already navigates to the requested view, copy its **navigation steps only** into the generated spec rather
+than inventing them (drop its namespace/resource setup and cleanup — see Cluster state below) — but still run through the generated `_audit.spec.js` (the existing specs
 do not call `dumpAccessibilityConcerns`, so running them directly captures nothing).
 
 ### 2. Run the harness
@@ -168,13 +180,16 @@ Order findings **most-severe first across all audited views**. One block per fin
 - Fix: <concrete remediation, grounded in _fixType when present>
 ```
 
-List clean views under a **Clean views** heading as PASS. End with a summary:
+List clean views under a **Clean views** heading as PASS. A PASS only covers the data that existed
+in the cluster: a list view with few or no resources exercises little (an empty list audits only the
+empty state), so say that next to the PASS when you can tell, and never imply full coverage. End with a summary:
 
 ```
 ## Summary
 - Views audited: <n> (<names>)
 - critical: <n> · serious: <n> · moderate: <n> · minor: <n>
 - Degraded run: yes (catalog unreachable — all severities inferred, low-confidence) | no
+- Cluster data: existing resources only, read-only (namespace <ns> | n/a for cluster-scoped views)
 - Verdict: PASS (no critical/serious) | FAIL (<n> critical/serious)
 ```
 
@@ -208,6 +223,19 @@ This is a manual eval artifact — there is no automated test harness.
 
 ## Safety rule
 
+### Cluster state: read-only
+
+**Decision:** the skill never seeds data. It audits views against whatever already exists in the
+user's cluster and namespace, and the generated spec performs **no** `POST`/`PUT`/`PATCH`/`DELETE`
+— no namespace or resource creation, no form submission, no cleanup to do (opening a create form
+to audit it is fine; never save it). This keeps the "only writes" claim below true and matches the
+rule that state-changing operations only happen on explicit user action. The cost is coverage: a
+namespace with no pods is audited as an empty list. If the user wants richer coverage, they should
+point the skill at a namespace that already has resources (or create them themselves) — seeding
+and teardown by the skill is **out of scope**.
+
+### Source and files
+
 Read-only toward Busola source. The skill's **only** writes are the temporary
 `tests/accessibility/_audit.spec.js` (deleted after the run) and the timestamped report under
 `accessibility-audit-reports/`. If the user asks you to apply a source fix after seeing the
@@ -219,6 +247,7 @@ file, then make only the agreed change.
 - Authoring or redesigning a view — this audits an existing view.
 - Auto-applying fixes to source without explicit confirmation.
 - Re-implementing or extending the accessibility rule engine — @continuum owns the checks.
+- Creating, seeding, or deleting cluster resources (namespaces, workloads) to get data to audit.
 - Provisioning a cluster or Busola — a live environment is a precondition, not something this
   skill stands up.
 

@@ -31,5 +31,6 @@ low-confidence and ranks are inferred from `_bestPracticeId` + `_attribute` keyw
 - Views audited: 1 (Deployments list)
 - critical: 0 · serious: 1 · moderate: 1 · minor: 0 (all low-confidence)
 - Degraded run: **yes** (catalog unreachable — all severities inferred)
+- Cluster data: existing resources only, read-only (namespace default)
 - Note: degraded runs are unfiltered (no standards-based filtering), so concerns may not all map to a configured standard
 - Verdict: **FAIL (low-confidence)** — re-run with the AMP best-practice catalog reachable to confirm

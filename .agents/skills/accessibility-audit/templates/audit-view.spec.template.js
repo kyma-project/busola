@@ -7,10 +7,15 @@
 // (ACC_DUMP_DIR set), then DELETES the generated file. Do not edit the generated
 // copy by hand and do not commit it.
 //
+// READ-ONLY toward the cluster: never create, edit, or delete resources here (no
+// createNamespace / loadFiles / saveChanges). Audit what already exists.
+//
 // Placeholders:
 //   {{VIEW_LABEL}}       human-readable label for the audited view (also the dump entry label)
 //   {{NAVIGATION_STEPS}} Cypress commands that navigate to and settle on the view,
-//                        e.g. cy.navigateTo('Workloads', 'Pods');
+//                        e.g. cy.navigateTo('Cluster Overview');
+//                        namespaced view: enter an EXISTING namespace first, e.g.
+//                        cy.goToNamespaceDetails('my-ns'); cy.navigateTo('Workloads', 'Pods');
 //   {{VISIBLE_ASSERT}}   an assertion that the view has rendered,
 //                        e.g. cy.contains('ui5-title', 'Pods').should('be.visible');
 //
