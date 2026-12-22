@@ -1,0 +1,38 @@
+# RBAC for OIDC e2e tests — PoC (spike #5227)
+#
+# The apiserver is configured (see create-k3d-oidc.sh) with:
+#   --oidc-username-claim=email   -> username becomes "oidc:<email>"  (prefix below)
+#   --oidc-groups-claim=groups    -> groups become  "oidc:<group>"
+#
+# admin@example.com (group busola-admins) is granted "view".
+# noauth@example.com gets NO binding -> drives the negative/403 scenario.
+---
+# Authorize the admin group (group claim, prefixed by --oidc-groups-prefix=oidc:)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-busola-admins-view
+subjects:
+  - kind: Group
+    name: 'oidc:busola-admins'
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view # built-in read-only ClusterRole
+  apiGroup: rbac.authorization.k8s.io
+---
+# Optional: bind the individual user too (username claim, prefixed by
+# --oidc-username-prefix=oidc:). Useful if testing user- rather than group-authz.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-admin-user-view
+subjects:
+  - kind: User
+    name: 'oidc:admin@example.com'
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+# NOTE: deliberately no binding for noauth@example.com / oidc:busola-none.
