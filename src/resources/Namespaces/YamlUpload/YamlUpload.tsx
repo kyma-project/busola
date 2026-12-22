@@ -5,6 +5,7 @@ import jsyaml from 'js-yaml';
 
 import { YamlFileUploader } from './YamlFileUploader';
 import { OPERATION_STATE_INITIAL } from './YamlUploadDialog';
+import { parseYamlResources } from './helpers';
 import { FlexBox } from '@ui5/webcomponents-react';
 import { KymaResourceType } from 'components/Modules/support';
 
@@ -12,11 +13,6 @@ type YamlUploadProps = {
   resourcesData: KymaResourceType[];
   setResourcesData: (data: KymaResourceType[]) => void;
   setLastOperationState: (state: string) => void;
-};
-
-const isK8sResource = (resource: KymaResourceType) => {
-  if (!resource) return true;
-  return resource.apiVersion && resource.kind && resource.metadata;
 };
 
 function YamlUpload({
@@ -37,28 +33,17 @@ function YamlUpload({
 
   const updateYamlContent = useCallback(
     (text: string) => {
-      try {
-        const files = jsyaml.loadAll(text);
-
-        setLastOperationState(OPERATION_STATE_INITIAL);
-        if (files.some((file) => typeof file !== 'object')) {
-          setError(t('clusters.wizard.not-an-object'));
-        } else if (
-          files.some((file) => !isK8sResource(file as KymaResourceType))
-        ) {
-          setError(t('upload-yaml.messages.not-a-k8s-resource'));
-        } else {
-          setResourcesData(files as KymaResourceType[]);
-          setError(null);
-        }
-      } catch (error) {
-        // get the message until the newline
-        setError(
-          (error as Error)?.message.substr(
-            0,
-            (error as Error).message.indexOf('\n'),
-          ),
-        );
+      const result = parseYamlResources(text);
+      if ('error' in result) {
+        setError(result.error);
+        return;
+      }
+      setLastOperationState(OPERATION_STATE_INITIAL);
+      if ('errorKey' in result) {
+        setError(t(result.errorKey));
+      } else {
+        setResourcesData(result.files as KymaResourceType[]);
+        setError(null);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
