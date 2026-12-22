@@ -15,7 +15,7 @@ metadata:
 `;
     const result = parseYamlResources(yaml);
 
-    expect(result.files.map((f) => f.metadata.name)).toEqual(['a', 'b']);
+    expect(result.files?.map((f) => f?.metadata.name)).toEqual(['a', 'b']);
     expect(result.error).toBeUndefined();
     expect(result.errorKey).toBeUndefined();
   });
