@@ -228,8 +228,12 @@ export const GenericList = ({
 
   useEffect(() => {
     if (setSearchFieldFromURL && debouncedSearch) {
-      searchParams.set('search', debouncedSearch);
-      setSearchParams(searchParams);
+      // searchParams can lag behind a navigation that is still rendering,
+      // writing it back would undo that navigation (e.g. bring back showEdit)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('search') === debouncedSearch) return;
+      params.set('search', debouncedSearch);
+      setSearchParams(params);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
