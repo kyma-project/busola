@@ -51,27 +51,27 @@ describe('useDeleteOldModuleTemplates', () => {
       useDeleteOldModuleTemplates([makeTpl('foo')]),
     );
     act(() => result.current.setDeleteOldTemplate(false));
-    await act(() => result.current.deleteOldTemplates());
+    await act(() => result.current.deleteOldTemplates([]));
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
   it('does not call delete when oldModuleTemplates is empty', async () => {
     const { result } = renderHook(() => useDeleteOldModuleTemplates([]));
-    await act(() => result.current.deleteOldTemplates());
+    await act(() => result.current.deleteOldTemplates([]));
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
   it('calls delete for each template when deleteOldTemplate is true', async () => {
     const tpls = [makeTpl('a'), makeTpl('b')];
     const { result } = renderHook(() => useDeleteOldModuleTemplates(tpls));
-    await act(() => result.current.deleteOldTemplates());
+    await act(() => result.current.deleteOldTemplates([]));
     expect(deleteMock).toHaveBeenCalledTimes(2);
   });
 
   it('calls delete with the path returned by getResourcePath', async () => {
     const tpl = makeTpl('my-tpl');
     const { result } = renderHook(() => useDeleteOldModuleTemplates([tpl]));
-    await act(() => result.current.deleteOldTemplates());
+    await act(() => result.current.deleteOldTemplates([]));
 
     expect(deleteMock).toHaveBeenCalledWith(
       '/apis/operator.kyma-project.io/v1beta2/namespaces/kyma-system/moduletemplates/my-tpl-1.0.0',
@@ -83,7 +83,7 @@ describe('useDeleteOldModuleTemplates', () => {
     const { result } = renderHook(() =>
       useDeleteOldModuleTemplates([makeTpl('failing')]),
     );
-    await act(() => result.current.deleteOldTemplates());
+    await act(() => result.current.deleteOldTemplates([]));
     expect(notifyErrorMock).toHaveBeenCalledTimes(1);
     expect(notifyErrorMock.mock.calls[0][0].content).toContain(
       'delete-template-failure',

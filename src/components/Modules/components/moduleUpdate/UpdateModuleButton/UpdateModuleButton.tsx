@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   Button,
@@ -7,30 +7,16 @@ import {
   MessageBox,
   Text,
 } from '@ui5/webcomponents-react';
-import {
-  DEFAULT_K8S_NAMESPACE,
-  ModuleTemplateType,
-} from 'components/Modules/support';
-import { useAtomValue } from 'jotai';
-import { useSingleGet } from 'shared/hooks/BackendAPI/useGet';
-import { useUpdate } from 'shared/hooks/BackendAPI/useMutation';
-import { usePost } from 'shared/hooks/BackendAPI/usePost';
+import { ModuleTemplateType } from 'components/Modules/support';
 import { ResourceDetailsForm } from 'shared/components/ResourceDetails/ResourceDetailsForm';
-import { allNodesAtomSync } from 'state/navigation/allNodesAtom';
-import { fetchResourcesToApply } from '../../../community/communityModulesHelpers';
-import { uploadResource } from '../../../community/communityModulesInstallHelpers';
-import { useUploadResources } from 'resources/Namespaces/YamlUpload/useUploadResources';
-import {
-  NotificationContextArgs,
-  useNotification,
-} from 'shared/contexts/NotificationContext';
-import { TFunction } from 'i18next';
+import { useNotification } from 'shared/contexts/NotificationContext';
 //import { ExternalLink } from 'shared/components/ExternalLink/ExternalLink';
 import './UpdateModuleButton.scss';
 import {
   useDeleteOldModuleTemplates,
   DeleteOldModulesCheck,
 } from '../DeleteOldModulesCheck/DeleteOldModulesCheck';
+import { useUpdateCommunityModules } from '../useUpdateCommunityModules';
 
 type UpdateModuleButtonProps = {
   moduleName: string;
@@ -40,43 +26,6 @@ type UpdateModuleButtonProps = {
   oldModuleTemplates?: ModuleTemplateType[];
 };
 
-async function applyModuleTemplateResource(
-  moduleTpl: ModuleTemplateType,
-  namespaceId: string,
-  clusterNodes: any[],
-  namespaceNodes: any[],
-  postRequest: any,
-  patchRequest: any,
-  singleGet: any,
-  notification: NotificationContextArgs,
-  t: TFunction,
-  moduleName: string,
-) {
-  try {
-    if (moduleTpl.metadata.creationTimestamp === undefined) {
-      await uploadResource(
-        { value: moduleTpl },
-        namespaceId,
-        clusterNodes,
-        namespaceNodes,
-        postRequest,
-        patchRequest,
-        singleGet,
-      );
-    }
-    notification.notifySuccess({
-      content: t('modules.community.messages.modules-updated'),
-    });
-  } catch (e) {
-    notification.notifyError({
-      content: t('modules.community.messages.install-failure', {
-        resourceType: moduleName,
-        error: e instanceof Error ? e.message : '',
-      }),
-    });
-  }
-}
-
 export const UpdateModuleButton = ({
   moduleName,
   currentVersion,
@@ -85,51 +34,11 @@ export const UpdateModuleButton = ({
   oldModuleTemplates = [],
 }: UpdateModuleButtonProps) => {
   const { t } = useTranslation();
-  const postRequest = usePost();
-  const patchRequest = useUpdate();
-  const singleGet = useSingleGet();
   const notification = useNotification();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [resourcesToApply, setResourcesToApply] = useState<{ value: any }[]>(
-    [],
-  );
-  const [pendingUpdate, setPendingUpdate] = useState(false);
+  const updateCommunityModules = useUpdateCommunityModules();
   const { deleteOldTemplates, setDeleteOldTemplate, deleteOldTemplate } =
     useDeleteOldModuleTemplates(oldModuleTemplates);
-
-  const clusterNodes = useAtomValue(allNodesAtomSync).filter(
-    (node) => !node.namespaced,
-  );
-  const namespaceNodes = useAtomValue(allNodesAtomSync).filter(
-    (node) => node.namespaced,
-  );
-
-  const uploadResources = useUploadResources(
-    resourcesToApply,
-    setResourcesToApply,
-    () => {},
-    DEFAULT_K8S_NAMESPACE,
-  );
-
-  useEffect(() => {
-    if (pendingUpdate && resourcesToApply.length > 0) {
-      uploadResources();
-      applyModuleTemplateResource(
-        moduleTpl,
-        DEFAULT_K8S_NAMESPACE,
-        clusterNodes,
-        namespaceNodes,
-        postRequest,
-        patchRequest,
-        singleGet,
-        notification,
-        t,
-        moduleName,
-      );
-      setPendingUpdate(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingUpdate, resourcesToApply]);
 
   const handleUpdate = async () => {
     setIsDialogOpen(false);
@@ -139,16 +48,12 @@ export const UpdateModuleButton = ({
     });
 
     try {
-      await deleteOldTemplates();
+      await updateCommunityModules([moduleTpl]);
+      await deleteOldTemplates([moduleTpl]);
 
-      const templateMap = new Map<string, ModuleTemplateType>();
-      templateMap.set(moduleName, moduleTpl);
-      await fetchResourcesToApply(
-        templateMap,
-        setResourcesToApply,
-        postRequest,
-      );
-      setPendingUpdate(true);
+      notification.notifySuccess({
+        content: t('modules.community.messages.modules-updated'),
+      });
     } catch (e) {
       notification.notifyError({
         content: t('modules.community.messages.install-failure', {
