@@ -1,0 +1,106 @@
+name: Publish PR Images
+
+# Pushes the images built by the PR build workflows to GHCR as PR-<number>.
+# PR builds from forks only get a read-only token, so they hand the image over
+# as an artifact. This workflow runs from main and never runs any PR code.
+on:
+  workflow_run:
+    workflows:
+      - Busola Build
+      - Busola Web Build
+      - Busola Backend Build
+      - Busola Dev Toolbox Build
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish PR image
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # download the image artifact from the PR build
+      packages: write # push to GHCR
+      statuses: write # show the published image on the PR
+      pull-requests: read # find the PR of the build
+    concurrency:
+      group: publish-pr-images-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    # workflow_run values come from the PR, so they're only used through env.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check PR
+        id: pr
+        shell: bash
+        run: |
+          set -euo pipefail
+          skip() { echo "$1"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          case "$WORKFLOW_NAME" in
+            'Busola Build') image=busola ;;
+            'Busola Web Build') image=busola-web ;;
+            'Busola Backend Build') image=busola-backend ;;
+            'Busola Dev Toolbox Build') image=busola-dev-toolbox ;;
+            *) echo "::error::Unknown workflow: $WORKFLOW_NAME"; exit 1 ;;
+          esac
+
+          # workflow_run.pull_requests is empty for fork PRs, so look the PR up by its head branch.
+          pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" --jq '.[0] // empty')
+          [[ -n "$pr" ]] || skip "No open PR for $HEAD_OWNER:$HEAD_BRANCH."
+          number=$(jq -r .number <<< "$pr")
+          author=$(jq -r .user.login <<< "$pr")
+          [[ "$(jq -r .head.sha <<< "$pr")" == "$HEAD_SHA" ]] || skip "PR #$number has newer commits than this build."
+
+          # Team members have write access. Images of other PRs would be hosted under the org's name.
+          permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission) || permission=none
+          [[ "$permission" == admin || "$permission" == write ]] || skip "PR #$number is from $author ($permission access). Images are only published for team members."
+
+          # Draft PRs skip the build job, so there's no image to publish.
+          artifacts=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "pr-image")] | length')
+          [[ "$artifacts" == 1 ]] || skip "The build of PR #$number has no image artifact."
+
+          {
+            echo "publish=true"
+            echo "image=$image"
+            echo "ref=ghcr.io/${REPO,,}/$image:PR-$number"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Mark image as pending on the PR
+        if: steps.pr.outputs.publish == 'true'
+        env:
+          IMAGE: ${{ steps.pr.outputs.image }}
+        run: |
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="PR image / $IMAGE" \
+            -f description="Publishing" -f target_url="$RUN_URL" > /dev/null
+
+      - name: Push image to GHCR
+        if: steps.pr.outputs.publish == 'true'
+        env:
+          REF: ${{ steps.pr.outputs.ref }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$REPO" --name pr-image --dir "$RUNNER_TEMP/pr-image"
+          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          skopeo copy --all --retry-times 3 "oci-archive:$RUNNER_TEMP/pr-image/image.tar" "docker://$REF"
+          echo "Published \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report result on the PR
+        # A newer push cancels this run and reports its own result.
+        if: ${{ !cancelled() && steps.pr.outputs.publish == 'true' }}
+        env:
+          IMAGE: ${{ steps.pr.outputs.image }}
+          REF: ${{ steps.pr.outputs.ref }}
+          RESULT: ${{ job.status }}
+        run: |
+          if [[ "$RESULT" == success ]]; then state=success description="$REF"; else state=failure description="Publishing failed"; fi
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context="PR image / $IMAGE" \
+            -f description="$description" -f target_url="$RUN_URL" > /dev/null
