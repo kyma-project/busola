@@ -4,7 +4,9 @@ This is the report a correct run must produce from `sample-concerns-degraded.jso
 best-practice catalog was **unreachable**. In that case every catalog-derived field
 (`_bestPracticeDescription`, `_severity`, `_noticeability`, `_tractability`,
 `_bestPracticeDetailsUrl`, `_bestPracticeStandards`) is null. `_fixType` comes from Access Engine
-itself, so it is still present. Catalog reachability is per-run, so the **whole report** is
+itself, so it is still present. The SDK also skips its "no matching standard" filter in this mode,
+so a degraded run can list more concerns than an enriched run of the same view; flag that in the
+report. Catalog reachability is per-run, so the **whole report** is
 low-confidence and ranks are inferred from `_bestPracticeId` + `_attribute` keywords
 (label/name/role/value/keyboard → serious; contrast → moderate; advisory → minor).
 
@@ -29,4 +31,5 @@ low-confidence and ranks are inferred from `_bestPracticeId` + `_attribute` keyw
 - Views audited: 1 (Deployments list)
 - critical: 0 · serious: 1 · moderate: 1 · minor: 0 (all low-confidence)
 - Degraded run: **yes** (catalog unreachable — all severities inferred)
+- Note: degraded runs are unfiltered (no standards-based filtering), so concerns may not all map to a configured standard
 - Verdict: **FAIL (low-confidence)** — re-run with the AMP best-practice catalog reachable to confirm

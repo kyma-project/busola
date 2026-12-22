@@ -145,7 +145,11 @@ Map each concern to a report severity from `_severity` (+ the Level A floor belo
 (`_fixType` is produced by Access Engine itself, so it is still present in a degraded run.)
 Catalog reachability is a **per-run** property (fetched once per Cypress process), so it is
 all-or-nothing across a single `concerns.json`: either every concern is enriched, or every concern
-has these fields **null**. If they are null, continuum ran degraded — **mark the whole report
+has these fields **null**. Degraded runs are also **unfiltered**: in an enriched run the SDK drops
+every concern whose best practice has no matching standard in `defaultStandardIds`, but without the
+catalog it cannot tell, so a degraded run can return **more** concerns than an enriched run of the
+same view (some may not map to any configured standard). Say so in the report and treat extra
+concerns as unverified. If the fields are null, continuum ran degraded — **mark the whole report
 low-confidence**, rank each concern heuristically from `_bestPracticeId` + `_attribute` keywords
 (label/name/role/value/keyboard → serious; contrast → moderate; advisory → minor), and recommend
 re-running with the catalog reachable. Never present a degraded run as a confident PASS/FAIL.
@@ -192,7 +196,8 @@ Two saved concern dumps (the shape step 3 reads) with their expected reports let
 - `fixtures/sample-concerns.json` → `fixtures/expected-report.md` — an **enriched** run (catalog
   reachable): ranking, SAP/Fiori call-out, and a clean-view PASS.
 - `fixtures/sample-concerns-degraded.json` → `fixtures/expected-report-degraded.md` — a
-  **degraded** run (catalog unreachable): every concern null-enriched, whole report low-confidence.
+  **degraded** run (catalog unreachable): every catalog-derived field null (`_fixType` still
+  present), unfiltered, whole report low-confidence.
 
 To validate: treat a `fixtures/*.json` as the `concerns.json` from step 3, run steps 4–5 against
 it, and compare the output to its expected report (ignore the timestamp): same ordering, same
