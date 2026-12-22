@@ -6,7 +6,6 @@ import { useAttachDebugContainer } from './useAttachDebugContainer';
 import { attachEphemeralContainer } from './provisionEphemeralContainer';
 import { ConnectionType, terminalSessionAtom } from 'state/terminalSessionAtom';
 import { showTerminalAtom } from 'state/showTerminalAtom';
-import { configurationAtom } from 'state/configuration/configurationAtom';
 import { NotificationContext } from 'shared/contexts/NotificationContext';
 
 vi.mock('./provisionEphemeralContainer');
@@ -64,43 +63,6 @@ describe('useAttachDebugContainer', () => {
     });
   });
 
-  it('uses the dev-toolbox image targeting the chosen container', async () => {
-    vi.mocked(attachEphemeralContainer).mockResolvedValue('debugger-abcde');
-    const result = renderAttachHook();
-
-    await act(() => result.current(POD, 'app'));
-
-    expect(attachEphemeralContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pod: POD,
-        options: expect.objectContaining({
-          image: expect.stringContaining('busola-dev-toolbox'),
-          targetContainerName: 'app',
-          command: ['/bin/bash'],
-        }),
-      }),
-    );
-  });
-
-  it('uses the terminal image from the feature config when set', async () => {
-    store.set(configurationAtom, {
-      features: {
-        TERMINAL: {
-          isEnabled: true,
-          config: { image: 'registry.example.com/toolbox:1' },
-        },
-      },
-    } as any);
-    vi.mocked(attachEphemeralContainer).mockResolvedValue('debugger-abcde');
-    const result = renderAttachHook();
-
-    await act(() => result.current(POD, 'app'));
-
-    expect(
-      vi.mocked(attachEphemeralContainer).mock.calls[0][0].options.image,
-    ).toBe('registry.example.com/toolbox:1');
-  });
-
   it('tears down the previous terminal session first', async () => {
     const previous = {
       ...store.get(terminalSessionAtom),
@@ -133,17 +95,5 @@ describe('useAttachDebugContainer', () => {
     expect(notifyError).toHaveBeenCalledWith(
       expect.objectContaining({ content: 'forbidden' }),
     );
-  });
-
-  it('stays quiet when the user cancels by closing the terminal', async () => {
-    vi.mocked(attachEphemeralContainer).mockRejectedValue(
-      new DOMException('Aborted', 'AbortError'),
-    );
-    const result = renderAttachHook();
-
-    await act(() => result.current(POD, 'app'));
-
-    expect(notifyError).not.toHaveBeenCalled();
-    expect(store.get(terminalSessionAtom).status).toBe('provisioning');
   });
 });

@@ -19,7 +19,6 @@ export type EphemeralContainerOptions = {
   env?: { name: string; value: string }[];
 };
 
-// Ephemeral containers can't be removed or edited, so every attach needs a fresh name.
 export function generateDebugContainerName(existingNames: string[] = []) {
   let name: string;
   do {

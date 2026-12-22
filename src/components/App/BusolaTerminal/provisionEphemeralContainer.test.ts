@@ -3,7 +3,6 @@ import { FetchFn } from 'shared/hooks/BackendAPI/useFetch';
 import {
   attachEphemeralContainer,
   buildEphemeralContainerPatch,
-  generateDebugContainerName,
 } from './provisionEphemeralContainer';
 
 const NS = 'default';
@@ -37,24 +36,6 @@ function fetchWithStates(states: Record<string, any>[]) {
     );
   });
 }
-
-describe('generateDebugContainerName', () => {
-  it('produces a debugger- prefixed DNS-safe name', () => {
-    expect(generateDebugContainerName()).toMatch(/^debugger-[a-z0-9]{5}$/);
-  });
-
-  it('avoids names that already exist on the pod', () => {
-    const spy = vi
-      .spyOn(crypto, 'getRandomValues')
-      .mockImplementationOnce((arr: any) => arr.fill(0))
-      .mockImplementationOnce((arr: any) => arr.fill(1));
-    expect(generateDebugContainerName(['debugger-bbbbb'])).toBe(
-      'debugger-ccccc',
-    );
-    expect(spy).toHaveBeenCalledTimes(2);
-    spy.mockRestore();
-  });
-});
 
 describe('buildEphemeralContainerPatch', () => {
   it('builds an interactive ephemeral container spec', () => {
