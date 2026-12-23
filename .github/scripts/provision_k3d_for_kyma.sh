@@ -10,6 +10,10 @@ set -o pipefail # prevents errors in a pipeline from being masked
 trap '"$(dirname "$0")/show_k3s_log.sh"' ERR
 
 echo "Provisioning k3d cluster for Kyma"
+# k3s needs this module. When it gets loaded while the cluster starts, the kernel can lock up
+# and freeze the machine: https://github.com/kubernetes/kubernetes/issues/145109
+sudo modprobe br_netfilter
+
 k3d registry create kyma-registry.localhost --port 5000
 
 # kyma alpha deploy command expects a cluster with an internal k3d registry, so we provide one
