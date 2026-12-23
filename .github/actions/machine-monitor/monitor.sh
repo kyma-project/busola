@@ -18,6 +18,7 @@ while sleep 30; do
   timeout -k 5 60 env INPUT_NAME="machine-state-$GITHUB_JOB-$n" INPUT_PATH="$STATE_DIR/*.log" \
     INPUT_IF-NO-FILES-FOUND=warn INPUT_RETENTION-DAYS=5 INPUT_COMPRESSION-LEVEL=6 \
     INPUT_OVERWRITE=false INPUT_INCLUDE-HIDDEN-FILES=false INPUT_ARCHIVE=true \
-    GITHUB_OUTPUT=/dev/null "$NODE" "$UPLOAD_SCRIPT" >> "$STATE_DIR/upload.log" 2>&1 &
+    GITHUB_OUTPUT=/dev/null "$NODE" "$UPLOAD_SCRIPT" 2>&1 |
+    grep -v '^::' >> "$STATE_DIR/upload.log" & # debug lines contain upload links
   # not waiting: a stuck upload must not hold up the next one
 done
