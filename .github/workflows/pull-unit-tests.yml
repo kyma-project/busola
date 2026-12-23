@@ -57,6 +57,7 @@ jobs:
         run: |
           npm run coverage:merge
       - name: Upload unit coverage to Coveralls
+        continue-on-error: true
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           file: ./coverage/unit/lcov.info
@@ -64,6 +65,7 @@ jobs:
           parallel: true
           fail-on-error: false
       - name: Upload component coverage to Coveralls
+        continue-on-error: true
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           file: ./coverage/component/lcov.info
@@ -71,6 +73,7 @@ jobs:
           parallel: true
           fail-on-error: false
       - name: Finalize Coveralls coverage
+        continue-on-error: true
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           parallel-finished: true
