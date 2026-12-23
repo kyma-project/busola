@@ -51,7 +51,7 @@ done 2> /dev/null
 read -r connections < /proc/sys/net/netfilter/nf_conntrack_count || connections="?"
 read -r max_connections < /proc/sys/net/netfilter/nf_conntrack_max || max_connections="?"
 
-# only process names: arguments could contain tokens
+# only process names: arguments could contain tokens, except those of modprobe
 blocked=""
 biggest=0
 for stat in /proc/[0-9]*/stat; do
@@ -60,6 +60,7 @@ for stat in /proc/[0-9]*/stat; do
   name=${name%)*}
   read -ra f <<< "${line##*) }"
   [ "${f[0]}" = D ] && blocked+=" $name"
+  [ "${f[0]} $name" = "D modprobe" ] && mapfile -d "" -t args < "${stat%stat}cmdline" && blocked+="(${args[*]:1})"
   [ "${f[21]:-0}" -gt "$biggest" ] && biggest=${f[21]} biggest_name=$name
 done 2> /dev/null
 
