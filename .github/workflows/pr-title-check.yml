@@ -12,7 +12,7 @@ jobs:
   check-pr-type:
     runs-on: ubuntu-latest
     steps:
-      - uses: step-security/action-semantic-pull-request@75d2dd5deafa3e9fccc1626ecd58d076ed1d2c79 # v6.1.2
+      - uses: step-security/action-semantic-pull-request@148e5279d545aa11c2dba6f8e3e7d667b9557149 # v6.1.4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
