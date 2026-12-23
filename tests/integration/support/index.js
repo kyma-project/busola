@@ -1,4 +1,5 @@
 import './exceptions';
+import './browser-errors';
 import './visible-selector';
 import './commands';
 import './companion-commands';
