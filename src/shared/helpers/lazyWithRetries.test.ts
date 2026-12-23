@@ -76,3 +76,36 @@ describe('lazyWithRetries during a redirect to the IdP', () => {
     expect(screen.getByText('failed')).toBeTruthy();
   });
 });
+
+describe('lazyWithRetries when a chunk fails to load', () => {
+  const reload = vi.fn();
+  const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    reload.mockClear();
+    vi.stubGlobal('location', { reload });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    'Failed to fetch dynamically imported module: /assets/List-abc.js',
+    'Unable to preload CSS for /assets/List-abc.css',
+  ])('reloads the page once: %s', async (message) => {
+    renderLazy(() => Promise.reject(new Error(message)));
+    await flush();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('loading')).toBeTruthy();
+
+    renderLazy(() => Promise.reject(new Error(message)));
+    await flush();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('failed')).toBeTruthy();
+  });
+});
