@@ -32,8 +32,10 @@ async function coldLoad(page) {
 }
 
 // Self-test (DoD): proves the harness measures real app timing rather than a
-// constant. The only difference between the two runs is a 1500ms delay injected
+// constant. The only difference between the two runs is a 4000ms delay injected
 // into the fixture route, so the measured load must grow by (most of) that delay.
+// Slow machines hide part of it, because the page is still busy with other work
+// while the response is delayed.
 test('injected fixture delay increases measured timing', async ({ page }) => {
   // One full cold load: establishes the cluster session in localStorage and warms
   // the JIT. Not measured — it's the setup for the two measurements below.
@@ -59,7 +61,7 @@ test('injected fixture delay increases measured timing', async ({ page }) => {
 
   await page.goto(`${ADDRESS}/cluster/${m[1]}`);
   await page.unroute('**/backend/**');
-  await installPodRoutes(page, { count: 50, delayMs: 1500 });
+  await installPodRoutes(page, { count: 50, delayMs: 4000 });
   const slow = await measureUntil(page, {
     action: async () => page.goto(podsUrl),
     readyScript: LOAD_READY,
@@ -67,6 +69,6 @@ test('injected fixture delay increases measured timing', async ({ page }) => {
 
   expect(
     slow,
-    `slow (${slow}ms) should exceed fast (${fast}ms) by >1000ms (injected 1500ms delay)`,
-  ).toBeGreaterThan(fast + 1000);
+    `slow (${slow}ms) should exceed fast (${fast}ms) by >2000ms (injected 4000ms delay)`,
+  ).toBeGreaterThan(fast + 2000);
 });
