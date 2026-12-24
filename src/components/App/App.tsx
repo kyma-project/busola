@@ -63,6 +63,7 @@ import { ContentWrapper } from './ContentWrapper/ContentWrapper';
 import { Sidebar } from 'sidebar/Sidebar';
 import ClusterList from 'components/Clusters/views/ClusterList';
 import ClusterRoutes from './ClusterRoutes';
+import { ClusterConnectionError } from './ClusterConnectionError';
 import { IncorrectPath } from './IncorrectPath';
 import { Spinner } from 'shared/components/Spinner/Spinner';
 import { ContextChooserMessage } from 'components/Clusters/components/ContextChooser/ContextChooser';
@@ -108,7 +109,7 @@ export default function App() {
 
   useHandleResetEndpoint();
   const kubeconfigIdState = useLoginWithKubeconfigID();
-  useResourceSchemas();
+  const { clusterUnreachable } = useResourceSchemas();
   useSidebarCondensed();
 
   useGetConfiguration();
@@ -231,6 +232,7 @@ export default function App() {
       >
         <div id="html-wrap">
           <Header />
+          {clusterUnreachable && <ClusterConnectionError key={cluster?.name} />}
           <div id="main-area">
             <div id="page-wrap">
               <Sidebar key={cluster?.name} />

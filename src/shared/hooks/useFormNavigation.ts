@@ -29,7 +29,7 @@ export function useFormNavigation(blocker?: Blocker) {
         // Store the navigation action for later use if the user confirms
         setIsResourceEdited((prevState) => ({
           ...prevState,
-          discardAction: () => action(),
+          discardAction: action,
         }));
         setIsFormOpen({ formOpen: true, leavingForm: true });
         return;
