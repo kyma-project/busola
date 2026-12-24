@@ -44,7 +44,7 @@ jobs:
         shell: bash
         env:
           K3D_URL: https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh
-        run: curl --silent --show-error --fail --retry 3 $K3D_URL | bash
+        run: curl --silent --show-error --fail --retry 7 $K3D_URL | bash
       - name: Setup Kyma
         shell: bash
         run: |
