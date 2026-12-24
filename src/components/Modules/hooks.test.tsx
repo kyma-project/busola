@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { useFetchModuleData, useModulesLiveResources } from './hooks';
+import {
+  useFetchModuleData,
+  useGetAllSourceYAMLModuleTemplates,
+  useModulesLiveResources,
+} from './hooks';
 import type { ModuleTemplateType } from './support';
 import { mockPageVisibility } from 'testing/pageVisibility';
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
@@ -386,5 +390,48 @@ describe('useModulesLiveResources', () => {
 
     expect(result.current.size).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGetAllSourceYAMLModuleTemplates', () => {
+  const url = 'https://example.com/module.yaml';
+  const template = { kind: 'ModuleTemplate', metadata: { name: 'module' } };
+
+  const renderTemplates = () =>
+    renderHook(({ urls }) => useGetAllSourceYAMLModuleTemplates(urls), {
+      initialProps: { urls: [url] },
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fetchMock.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('downloads the templates again when the first download fails', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error('Bad gateway'))
+      .mockResolvedValueOnce(Response.json([template]));
+
+    const { result } = renderTemplates();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(result.current.resources).toEqual([template]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a download that finishes after its source is gone', async () => {
+    let finishDownload = (_: Response) => {};
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => (finishDownload = resolve)),
+    );
+
+    const { result, rerender } = renderTemplates();
+    rerender({ urls: [] });
+    await act(async () => finishDownload(Response.json([template])));
+
+    expect(result.current.resources).toEqual([]);
   });
 });

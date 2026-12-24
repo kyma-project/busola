@@ -36,6 +36,7 @@ import { usePost } from 'shared/hooks/BackendAPI/usePost';
 import { usePopulateWithNamespace } from 'hooks/usePopulateWithNamespace';
 import { useTranslation } from 'react-i18next';
 import type { K8sResource } from 'types';
+import { retryOnError } from 'shared/utils/retry';
 import {
   clearVisibleInterval,
   setVisibleInterval,
@@ -436,10 +437,14 @@ export function useGetAllSourceYAMLModuleTemplates(sourceURLs: string[]) {
       return;
     }
 
+    let cancelled = false;
     setLoading(true);
     Promise.allSettled(
-      validURLs.map((url) => postForCommunityResources(post, url)),
+      validURLs.map((url) =>
+        retryOnError(() => postForCommunityResources(post, url)),
+      ),
     ).then((results) => {
+      if (cancelled) return;
       const allResources = results
         .filter((r) => r.status === 'fulfilled')
         .flatMap((r) =>
@@ -448,6 +453,9 @@ export function useGetAllSourceYAMLModuleTemplates(sourceURLs: string[]) {
       setResources(allResources);
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceURLs.join(',')]);
 
