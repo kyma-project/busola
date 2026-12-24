@@ -1,5 +1,0 @@
-name: Machine monitor
-description: Records the state of the CI machine in the background and uploads it every 30 seconds
-runs:
-  using: node24
-  main: start.cjs

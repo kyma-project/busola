@@ -35,11 +35,6 @@ jobs:
       - name: Merge with latest main
         if: inputs.trigger_env != 'release-trigger'
         uses: ./.github/actions/merge
-      # Temporary: finds out why machines freeze
-      - name: Start machine monitor
-        continue-on-error: true
-        timeout-minutes: 1
-        uses: ./.github/actions/machine-monitor
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup node
         timeout-minutes: 2
@@ -55,17 +50,6 @@ jobs:
         run: |
           ./.github/scripts/provision_k3d_for_kyma.sh | tee kyma-provision.log
           ./.github/scripts/install-kyma.sh | tee kyma-alpha-deploy.log
-      - name: Check machine after setup
-        id: machine-setup
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        run: bash .github/actions/machine-monitor/state.sh --output
-      - name: "Machine after setup: ${{ steps.machine-setup.outputs.state || 'no answer' }}"
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        run: 'true'
       - name: Build Busola Docker Image
         shell: bash
         run: docker build -t "${IMG}" -f Dockerfile . | tee busola-build.log
@@ -86,19 +70,6 @@ jobs:
 
           cd tests/integration
           npm ci && npm run "test:smoke-extensions"
-      - name: Check machine at the end
-        id: machine-end
-        if: ${{ always() }}
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        run: bash .github/actions/machine-monitor/state.sh --output
-      - name: "Machine at the end: ${{ steps.machine-end.outputs.state || 'no answer' }}"
-        if: ${{ always() }}
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        run: 'true'
       - name: Uploads artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 2
