@@ -14,6 +14,6 @@ export function useEventListener<E extends EventType>(
 
   useEffect(() => {
     window.addEventListener(event, callback, options);
-    return () => window.removeEventListener(event, callback);
+    return () => window.removeEventListener(event, callback, options);
   }, dependencies); // eslint-disable-line react-hooks/exhaustive-deps
 }

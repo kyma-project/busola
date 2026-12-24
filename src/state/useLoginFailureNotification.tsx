@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ui5/webcomponents-react';
+import { retryActions } from 'shared/contexts/ErrorModal/ErrorModal';
 import { useNotification } from 'shared/contexts/NotificationContext';
 import { OidcErrorParams } from './utils/oidcCallbackDecision';
 
@@ -29,19 +29,7 @@ export function useNotifyLoginFailure() {
         header: t('common.errors.login-failed'),
         content,
         actions: onRetry
-          ? (close, defaultCloseButton) => [
-              <Button
-                key="retry"
-                design="Emphasized"
-                onClick={() => {
-                  close();
-                  onRetry();
-                }}
-              >
-                {t('common.buttons.retry')}
-              </Button>,
-              defaultCloseButton(close),
-            ]
+          ? retryActions(t('common.buttons.retry'), onRetry)
           : undefined,
       });
     },

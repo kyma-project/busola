@@ -125,6 +125,8 @@ clusters:
   messages:
     choose-cluster: Choose Context
     connection-failed: Error connecting to cluster. Check your configuration and make sure the cluster is online.
+    unreachable: The dashboard cannot reach this cluster. The cluster may be offline, or its access control list (ACL) may be blocking the connection.
+    unreachable-title: Cluster Not Reachable
     wrong-configuration: Cannot apply the configuration
   name_singular: Cluster
   oidc: OIDC
