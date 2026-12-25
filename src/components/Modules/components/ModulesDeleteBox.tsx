@@ -91,9 +91,6 @@ export const ModulesDeleteBox = ({
     string[]
   >([]);
   const [crUrls, setCrUrls] = useState<string[]>([]);
-  const [communityResourcesUrls, setCommunityResourcesUrls] = useState<
-    string[]
-  >([]);
   const [allowForceDelete, setAllowForceDelete] = useState(false);
   const [associatedResourceLeft, setAssociatedResourceLeft] = useState<
     boolean | null
@@ -149,23 +146,6 @@ export const ModulesDeleteBox = ({
             singleGet,
             getScope,
           );
-
-      if (isCommunity) {
-        const communityResources = await getCommunityResources(
-          chosenModuleIndex,
-          selectedModules,
-          kymaResource,
-          moduleTemplates,
-          post,
-        );
-        const communityUrls = await getCommunityResourceUrls(
-          communityResources,
-          clusterNodes,
-          namespaceNodes,
-          singleGet,
-        );
-        setCommunityResourcesUrls(communityUrls);
-      }
 
       setResourceCounts(counts);
       setAssociatedResourcesUrls(urls);
@@ -257,6 +237,20 @@ export const ModulesDeleteBox = ({
   const deleteCommunityResources = async (moduleName: string) => {
     const pathnameAtDelete = window.location.pathname;
     try {
+      // needs a download, so make sure it works before anything gets deleted
+      const communityResourcesUrls = await getCommunityResourceUrls(
+        await getCommunityResources(
+          chosenModuleIndex,
+          selectedModules,
+          kymaResource,
+          moduleTemplates,
+          post,
+        ),
+        clusterNodes,
+        namespaceNodes,
+        singleGet,
+      );
+
       if (allowForceDelete && associatedResourcesUrls.length) {
         await deleteResources(deleteFn, associatedResourcesUrls);
         const allStillExistingResources = await checkIfAllResourcesAreDeleted(
@@ -277,7 +271,7 @@ export const ModulesDeleteBox = ({
       if (allowForceDelete && crUrls?.length) {
         await deleteResources(deleteFn, crUrls);
       }
-      if (communityResourcesUrls?.length) {
+      if (communityResourcesUrls.length) {
         await deleteResources(deleteFn, communityResourcesUrls);
       }
 
