@@ -13,8 +13,5 @@
   },
   {
     "source": "extensions/service-management"
-  },
-  {
-    "source": "https://raw.githubusercontent.com/kyma-project/eventing-manager/main/config/ui-extensions/subscriptions/subscriptions.yaml"
   }
 ]
