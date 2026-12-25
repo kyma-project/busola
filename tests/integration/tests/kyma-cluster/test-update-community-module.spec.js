@@ -349,7 +349,6 @@ context('Test Update Community Module', () => {
       parentSelector: '.community-modules-list',
       searchInPlainTableText: true,
       deletedVisible: false,
-      waitForDelete: 2000,
       customHeaderText: 'Delete Module',
     });
   });
