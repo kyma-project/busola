@@ -1,5 +1,5 @@
 /// <reference types="cypress" />
-import { chooseSelectOption } from '../../support/helpers';
+import { chooseSelectOption, useLocalModuleFiles } from '../../support/helpers';
 
 const MODULE_NAME = 'busola';
 const OLD_VERSION = '1.0.31';
@@ -11,6 +11,8 @@ const OLD_TEMPLATE_NAME = `${MODULE_NAME}-1-0-31`;
 const INSTALL_NAMESPACE = 'default';
 
 context('Test Update Community Module', () => {
+  useLocalModuleFiles();
+
   before(() => {
     cy.loginAndSelectCluster();
     cy.get('ui5-card').contains('Modify Modules').click();
