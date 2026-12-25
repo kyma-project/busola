@@ -490,10 +490,14 @@ export function useGetYAMLModuleTemplates(sourceURL: string) {
     }
 
     if (sourceURL.endsWith('.yaml')) {
+      let cancelled = false;
       (async function () {
         setLoading(true);
         try {
-          const allResources = await postForCommunityResources(post, sourceURL);
+          const allResources = await retryOnError(() =>
+            postForCommunityResources(post, sourceURL),
+          );
+          if (cancelled) return;
           const allowedToApply = filterResources(allResources);
           const formatted = allowedToApply?.map((r: any) => {
             return { value: r };
@@ -503,14 +507,17 @@ export function useGetYAMLModuleTemplates(sourceURL: string) {
 
           setResources(formatted);
         } catch (e) {
-          if (e instanceof HttpError) {
+          if (!cancelled && e instanceof HttpError) {
             setResources([]);
             setError(t('modules.community.messages.source-yaml-invalid-url'));
           }
         } finally {
-          setLoading(false);
+          if (!cancelled) setLoading(false);
         }
       })();
+      return () => {
+        cancelled = true;
+      };
     } else {
       setResources([]);
 

@@ -3,10 +3,12 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import {
   useFetchModuleData,
   useGetAllSourceYAMLModuleTemplates,
+  useGetYAMLModuleTemplates,
   useModulesLiveResources,
 } from './hooks';
 import type { ModuleTemplateType } from './support';
 import { mockPageVisibility } from 'testing/pageVisibility';
+import { HttpError } from 'shared/hooks/BackendAPI/config';
 import { useFetch } from 'shared/hooks/BackendAPI/useFetch';
 import { getDefaultStore, type PrimitiveAtom } from 'jotai';
 import { allNodesAtomSync } from 'state/navigation/allNodesAtom';
@@ -430,6 +432,68 @@ describe('useGetAllSourceYAMLModuleTemplates', () => {
 
     const { result, rerender } = renderTemplates();
     rerender({ urls: [] });
+    await act(async () => finishDownload(Response.json([template])));
+
+    expect(result.current.resources).toEqual([]);
+  });
+});
+
+describe('useGetYAMLModuleTemplates', () => {
+  const url = 'https://example.com/module.yaml';
+  const template = { kind: 'ModuleTemplate', metadata: { name: 'module' } };
+  const badGateway = () => new HttpError('Bad gateway', 502, 502);
+
+  const renderTemplates = () =>
+    renderHook(({ url }) => useGetYAMLModuleTemplates(url), {
+      initialProps: { url },
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fetchMock.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('downloads the file again before it reports an error', async () => {
+    fetchMock
+      .mockRejectedValueOnce(badGateway())
+      .mockResolvedValueOnce(Response.json([template]));
+
+    const { result } = renderTemplates();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(result.current).toMatchObject({ error: null, loading: true });
+
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current).toEqual({
+      resources: [{ value: template }],
+      error: null,
+      loading: false,
+    });
+  });
+
+  it('reports an error when every download fails', async () => {
+    fetchMock.mockImplementation(async () => {
+      throw badGateway();
+    });
+
+    const { result } = renderTemplates();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+
+    expect(result.current).toMatchObject({ resources: [], loading: false });
+    expect(result.current.error).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores a download that finishes after the URL was changed', async () => {
+    let finishDownload = (_: Response) => {};
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => (finishDownload = resolve)),
+    );
+
+    const { result, rerender } = renderTemplates();
+    rerender({ url: '' });
     await act(async () => finishDownload(Response.json([template])));
 
     expect(result.current.resources).toEqual([]);
