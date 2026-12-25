@@ -1,3 +1,5 @@
+import jsyaml from 'js-yaml';
+
 export function chooseComboboxOption(selector, optionText, force = false) {
   const combobox = () => cy.get(`ui5-combobox${selector}`);
 
@@ -52,6 +54,36 @@ export function useCategory(category) {
   after(() => {
     cy.getLeftNav().contains(category).click();
   });
+}
+
+// The app downloads these files from GitHub, whose file server sometimes refuses it.
+// Answer with the copies in this repo instead. Not with cy.intercept: it sometimes holds back
+// the other requests to the same endpoint for 2s, and deleting a module depends on their timing.
+export function useLocalModuleFiles() {
+  const files = {};
+
+  const answerWithLocalFiles = (win) => {
+    const { fetch } = win;
+    win.fetch = (url, options) => {
+      const name =
+        String(url).endsWith('/modules/community-resource') &&
+        JSON.parse(options.body).link.split('/fixtures/community-modules/')[1];
+      return files[name]
+        ? Promise.resolve(win.Response.json(files[name]))
+        : fetch.call(win, url, options);
+    };
+  };
+
+  before(() => {
+    ['busola-1-0-31.yaml', 'busola-1-0-32.yaml'].forEach((name) => {
+      cy.fixture(`community-modules/${name}`).then((content) => {
+        files[name] = jsyaml.loadAll(content);
+      });
+    });
+    Cypress.on('window:before:load', answerWithLocalFiles);
+  });
+
+  after(() => Cypress.off('window:before:load', answerWithLocalFiles));
 }
 
 export const grantClipboardPermissions = () => {

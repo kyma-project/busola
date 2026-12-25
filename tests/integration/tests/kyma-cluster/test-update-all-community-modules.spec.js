@@ -1,5 +1,5 @@
 /// <reference types="cypress" />
-import { chooseSelectOption } from '../../support/helpers';
+import { chooseSelectOption, useLocalModuleFiles } from '../../support/helpers';
 
 const MODULE_NAME = 'busola';
 const OLD_VERSION = '1.0.31';
@@ -9,6 +9,7 @@ const KYMA_SYSTEM_NAMESPACE = 'kyma-system';
 
 context('Test Community Modules update-all functionality', () => {
   Cypress.skipAfterFail();
+  useLocalModuleFiles();
 
   before(() => {
     cy.loginAndSelectCluster();
