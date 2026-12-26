@@ -7,8 +7,6 @@ set -o errexit  # exit immediately when a command fails.
 set -E          # needs to be set if we want the ERR trap
 set -o pipefail # prevents errors in a pipeline from being masked
 
-trap '"$(dirname "$0")/show_k3s_log.sh"' ERR
-
 # Retry kubectl apply for remote URLs to handle transient network failures
 kubectl_apply_url() {
   local url="$1"
