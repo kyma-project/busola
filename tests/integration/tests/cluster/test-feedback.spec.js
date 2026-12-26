@@ -106,7 +106,8 @@ context('Test Feedback Popover', () => {
       .should('contain.text', "Tell us what's on your mind")
       .should('contain.text', 'Help us make Kyma better!')
       .should('contain.text', 'New')
-      .should('not.contain.text', 'Joule Feedback')
+      .should('not.contain.text', 'Joule Feedback');
+    cy.get('ui5-popover[class="feedbackPopover"]')
       .find('ui5-button[design="Emphasized"]')
       .should('be.visible')
       .should('contain.text', 'Sign Up')
@@ -156,7 +157,6 @@ context('Test Feedback Popover', () => {
     cy.get('@opener').click();
 
     cy.get('@popover')
-      .should('be.visible')
       .find('ui5-button[design="Default"]')
       .last()
       .should('be.visible')

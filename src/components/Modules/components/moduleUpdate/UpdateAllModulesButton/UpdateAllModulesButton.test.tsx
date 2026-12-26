@@ -19,20 +19,12 @@ vi.mock('shared/contexts/NotificationContext', () => ({
   }),
 }));
 
-vi.mock('jotai', async () => {
-  const actual: any = await vi.importActual('jotai');
-  return { ...actual, useAtomValue: () => [] };
-});
-
-const uploadResourcesMock = vi.fn();
-vi.mock('resources/Namespaces/YamlUpload/useUploadResources', () => ({
-  useUploadResources: () => uploadResourcesMock,
+vi.mock('../useUpdateCommunityModules', () => ({
+  useUpdateCommunityModules: () => vi.fn().mockResolvedValue(undefined),
 }));
 
-const fetchResourcesToApplyMock = vi.fn().mockResolvedValue(undefined);
 const getUpdateTemplateMock = vi.fn();
 vi.mock('../../../community/communityModulesHelpers', () => ({
-  fetchResourcesToApply: (...args: any[]) => fetchResourcesToApplyMock(...args),
   getUpdateTemplate: (...args: any[]) => getUpdateTemplateMock(...args),
 }));
 
@@ -128,8 +120,6 @@ const renderWithContexts = (
 describe('UpdateAllModulesButton', () => {
   beforeEach(() => {
     notifySuccessMock.mockReset();
-    uploadResourcesMock.mockReset();
-    fetchResourcesToApplyMock.mockReset().mockResolvedValue(undefined);
     getUpdateTemplateMock.mockReset();
   });
 

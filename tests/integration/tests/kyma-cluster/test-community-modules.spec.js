@@ -1,6 +1,8 @@
-import { chooseSelectOption } from '../../support/helpers';
+import { chooseSelectOption, useLocalModuleFiles } from '../../support/helpers';
 
 context('Test Community Modules views', () => {
+  useLocalModuleFiles();
+
   before(() => {
     cy.loginAndSelectCluster();
   });
@@ -102,7 +104,6 @@ context('Test Community Modules views', () => {
     // Click of default namespace
     cy.get('ui5-option-custom:visible').contains('default').click();
 
-    // Check access to raw github files
     cy.get('[accessible-name="Source YAML URL"]')
       .find('input')
       .click()
@@ -266,7 +267,6 @@ context('Test Community Modules views', () => {
       parentSelector: '.community-modules-list',
       searchInPlainTableText: true,
       deletedVisible: false,
-      waitForDelete: 2000,
       customHeaderText: 'Delete Module',
     });
   });

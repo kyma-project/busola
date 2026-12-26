@@ -3,11 +3,19 @@ import { act, render } from '@testing-library/react';
 import { ColumnLayoutState } from 'state/columnLayoutAtom';
 import { ModulesDeleteBox } from './ModulesDeleteBox';
 
+const moduleUrls = ['/apis/example.com/v1/apples/a'];
+const mockGetCommunityResources = vi.fn(async () => moduleUrls);
 const mockDeleteResources = vi.fn();
 vi.mock('../deleteModulesHelpers', async (importOriginal) => ({
   ...(await importOriginal()),
   deleteResources: (...args: unknown[]) => mockDeleteResources(...args),
-  getCommunityResourceUrls: async () => ['/apis/example.com/v1/apples/a'],
+  getCommunityResources: () => mockGetCommunityResources(),
+  getCommunityResourceUrls: async (resources: string[]) => resources,
+}));
+
+const mockNotification = { notifySuccess: vi.fn(), notifyError: vi.fn() };
+vi.mock('shared/contexts/NotificationContext', () => ({
+  useNotification: () => mockNotification,
 }));
 
 const mockNavigate = vi.fn();
@@ -71,7 +79,6 @@ async function startDelete() {
       setChosenModuleIndex={vi.fn()}
     />,
   );
-  // let the community resource URLs load before confirming
   await flush();
   act(() => DeleteMessageBox.mock.lastCall?.[0].deleteFn());
 
@@ -86,6 +93,9 @@ async function startDelete() {
 describe('ModulesDeleteBox', () => {
   afterEach(() => {
     window.history.replaceState({}, '', '/');
+    mockGetCommunityResources.mockReset().mockResolvedValue(moduleUrls);
+    mockNotification.notifySuccess.mockReset();
+    mockNotification.notifyError.mockReset();
     mockDeleteResources.mockReset();
     mockNavigate.mockReset();
   });
@@ -114,5 +124,36 @@ describe('ModulesDeleteBox', () => {
 
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(setLayoutColumn).not.toHaveBeenCalled();
+  });
+
+  it('waits for the list of module resources before it deletes them', async () => {
+    let finishDownload: (urls: string[]) => void = () => {};
+    mockGetCommunityResources.mockReturnValue(
+      new Promise((resolve) => (finishDownload = resolve)),
+    );
+    const { finishDelete } = await startDelete();
+
+    await finishDelete();
+    expect(mockDeleteResources).not.toHaveBeenCalled();
+    expect(mockNotification.notifySuccess).not.toHaveBeenCalled();
+
+    finishDownload(moduleUrls);
+    await flush();
+    expect(mockDeleteResources).toHaveBeenCalledWith(
+      expect.anything(),
+      moduleUrls,
+    );
+    expect(mockNotification.notifySuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an error and deletes nothing when the list cannot be downloaded', async () => {
+    mockGetCommunityResources.mockRejectedValue(new Error('Bad gateway'));
+    const { finishDelete } = await startDelete();
+    await finishDelete();
+
+    expect(mockDeleteResources).not.toHaveBeenCalled();
+    expect(mockNotification.notifySuccess).not.toHaveBeenCalled();
+    expect(mockNotification.notifyError).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

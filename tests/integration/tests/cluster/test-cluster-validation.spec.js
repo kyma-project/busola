@@ -9,6 +9,11 @@ function containsInShadowDom(selector, content, options) {
     .parent();
 }
 
+// cy.scrollIntoView() doesn't scroll the UI5 page, its scroll container is in a shadow root
+function scrollTo(selector) {
+  cy.get(selector).then(($el) => $el[0].scrollIntoView({ block: 'center' }));
+}
+
 function testAndSelectOptions(section, selection) {
   cy.contains('ui5-panel', section).as(`${section}Header`);
   cy.contains('.form-field', section).as(`${section}FormField`);
@@ -57,7 +62,7 @@ context('Test Cluster Validation Scan', () => {
   it('Cluster Scan', () => {
     cy.contains('ui5-panel', 'Cluster Validation').as('clusterValidationPanel');
 
-    cy.get('@clusterValidationPanel').scrollIntoView();
+    scrollTo('@clusterValidationPanel');
 
     cy.get('@clusterValidationPanel').should('exist');
 
@@ -84,14 +89,14 @@ context('Test Cluster Validation Scan', () => {
       .should('be.visible')
       .click();
 
-    cy.get('@clusterValidationPanel').scrollIntoView();
+    scrollTo('@clusterValidationPanel');
 
     cy.get('@clusterValidationPanel')
       .find('ui5-button')
       .contains('Scan')
       .click();
 
-    cy.get('@clusterValidationPanel').scrollIntoView();
+    scrollTo('@clusterValidationPanel');
 
     // wait for scan to finish
     cy.contains('Scan Progress').should('be.visible');
@@ -103,19 +108,18 @@ context('Test Cluster Validation Scan', () => {
       .should('exist');
 
     // Check items in scan result tree
-    containsInShadowDom('ui5-card', 'Scan Result')
-      .as('scanResult')
-      .scrollIntoView();
+    containsInShadowDom('ui5-card', 'Scan Result').as('scanResult');
+    scrollTo('@scanResult');
     cy.get('@scanResult').should('be.visible');
 
+    const treeItem = (title) => `ui5-tree-item[text="${title}"]:visible`;
+
     function findTitle(title) {
-      return cy
-        .get('@scanResult')
-        .scrollIntoView()
-        .get(`ui5-tree-item[text="${title}"]:visible`);
+      return cy.get(treeItem(title));
     }
 
     function toggleTreeItem(title) {
+      scrollTo(treeItem(title));
       findTitle(title).find('.ui5-li-tree-toggle-icon:visible').eq(0).click();
     }
 

@@ -24,6 +24,7 @@ jobs:
   run-lighthouse-test:
     runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +37,7 @@ jobs:
         run: bash .github/scripts/provision_k3d_for_tests.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup node
+        timeout-minutes: 2
         with:
           node-version: 26
       - name: Get Playwright version
@@ -84,7 +86,6 @@ jobs:
           npm run "test"
       - name: Run lighthouse performance tests
         shell: bash
-        continue-on-error: true
         timeout-minutes: 15
         run: |
           k3d kubeconfig get k3dCluster > tests/lighthouse/fixtures/kubeconfig.yaml
@@ -93,6 +94,7 @@ jobs:
       - name: Uploads artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
+        timeout-minutes: 2
         with:
           name: playwright-${{ github.job }}
           path: |
@@ -103,6 +105,7 @@ jobs:
       - name: Upload Busola logs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
+        timeout-minutes: 2
         with:
           name: busola-logs-${{ github.job }}
           path: |

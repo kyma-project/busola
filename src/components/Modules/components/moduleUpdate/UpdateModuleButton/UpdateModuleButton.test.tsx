@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { renderFinished } from '@ui5/webcomponents-base';
 
 vi.mock('react-i18next', async () => {
   const actual: any = await vi.importActual('react-i18next');
@@ -26,18 +27,8 @@ vi.mock('shared/contexts/NotificationContext', () => ({
   }),
 }));
 
-vi.mock('jotai', async () => {
-  const actual: any = await vi.importActual('jotai');
-  return { ...actual, useAtomValue: () => [] };
-});
-
-const uploadResourcesMock = vi.fn();
-vi.mock('resources/Namespaces/YamlUpload/useUploadResources', () => ({
-  useUploadResources: () => uploadResourcesMock,
-}));
-
-vi.mock('../../../community/communityModulesHelpers', () => ({
-  fetchResourcesToApply: vi.fn().mockResolvedValue(undefined),
+vi.mock('../useUpdateCommunityModules', () => ({
+  useUpdateCommunityModules: () => vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../DeleteOldModulesCheck/DeleteOldModulesCheck', async () => {
@@ -86,7 +77,14 @@ describe('UpdateModuleButton', () => {
   beforeEach(() => {
     notifySuccessMock.mockReset();
     notifyErrorMock.mockReset();
-    uploadResourcesMock.mockReset();
+  });
+
+  // flush deferred UI5 Dialog renders before teardown (twice: first reschedules, second flushes)
+  afterEach(async () => {
+    await act(async () => {
+      await renderFinished();
+      await renderFinished();
+    });
   });
 
   it('renders the Update button', () => {

@@ -2,6 +2,7 @@ import fetch from 'node-fetch';
 import { URL } from 'url';
 import { lstatSync, readdirSync, readFile, mkdirSync, writeFileSync } from 'fs';
 import { rm } from 'fs/promises';
+import { setTimeout } from 'timers/promises';
 import { dump, load } from 'js-yaml';
 
 import { dest, src, task } from 'gulp';
@@ -54,13 +55,21 @@ const loadExtensions = _obj(async function(extensionsFile, _, cb) {
       }),
     );
 
-  const readExternalFile = fileAddress =>
-    fetch(fileAddress)
-      .then(res => res.text())
-      .then(contents => ({
-        contents,
+  const readExternalFile = async (fileAddress, retries = 7, delay = 1000) => {
+    try {
+      const res = await fetch(fileAddress);
+      if (!res.ok) throw Error(`${fileAddress} returned ${res.status}`);
+      return {
+        contents: await res.text(),
         name: fileAddress.substr(fileAddress.lastIndexOf('/') + 1),
-      }));
+      };
+    } catch (e) {
+      if (!retries) throw e;
+      console.warn(`${e.message}, retrying in ${delay / 1000}s`);
+      await setTimeout(delay);
+      return readExternalFile(fileAddress, retries - 1, delay * 2);
+    }
+  };
 
   const requests = list.map(({ source }) => {
     if (isUrl(source)) {
