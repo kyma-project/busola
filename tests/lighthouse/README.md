@@ -12,8 +12,8 @@ Runs Chrome via Playwright, drives Lighthouse, and reports structured scores.
 | Accessibility & Best Practices | `lighthouse.spec.js`  | Threshold-gated — a regression fails the build |
 | Performance audits             | `performance.spec.js` | **Reporting-only** — never gates the build     |
 
-The performance audit collects FCP, LCP, TBT, CLS, and Performance score for
-`/clusters` and the connected cluster overview. It writes per-sample JSON
+The performance audit collects FCP, LCP, TBT, CLS, Speed Index, and Performance
+score for `/clusters` and the connected cluster overview. It writes per-sample JSON
 reports and a median summary to `test-results/lighthouse-performance/`, then
 fails only if an audit errors or a measurement is missing/invalid.
 
@@ -37,16 +37,16 @@ Results are written to `test-results/performance/`.
 
 ## Layout
 
-| Path                          | Purpose                                                             |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `lighthouse.spec.js`          | Accessibility + Best Practices audits (threshold-gated)             |
-| `performance.spec.js`         | Reporting-only Lighthouse performance audits                        |
-| `lib/metrics.js`              | Extract + validate the five Lighthouse metrics from an audit result |
-| `lib/aggregate.js`            | Median / per-metric summary across samples                          |
-| `lib/report.js`               | Metadata, per-sample & summary reports, report sanitization         |
-| `performance/scenarios/`      | User-flow performance scenarios (Suite 2)                           |
-| `performance/helpers.spec.js` | Shared fixtures and helpers for Suite 2                             |
-| `fixtures/kubeconfig.yaml`    | The cluster both suites connect to (git-ignored)                    |
+| Path                          | Purpose                                                            |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `lighthouse.spec.js`          | Accessibility + Best Practices audits (threshold-gated)            |
+| `performance.spec.js`         | Reporting-only Lighthouse performance audits                       |
+| `lib/metrics.js`              | Extract + validate the six Lighthouse metrics from an audit result |
+| `lib/aggregate.js`            | Median / per-metric summary across samples                         |
+| `lib/report.js`               | Metadata, per-sample & summary reports, report sanitization        |
+| `performance/scenarios/`      | User-flow performance scenarios (Suite 2)                          |
+| `performance/helpers.spec.js` | Shared fixtures and helpers for Suite 2                            |
+| `fixtures/kubeconfig.yaml`    | The cluster both suites connect to (git-ignored)                   |
 
 ## Running on CI
 
@@ -97,9 +97,26 @@ npm run test:performance:trace                  # heavy tracing for user-flow (d
 
 **Lighthouse performance** (`test-results/lighthouse-performance/`):
 
-- `<page>-sample-N.sample.json` — per-sample metrics (FCP, LCP, TBT, CLS, score)
-- `summary.json` — median table across all samples for both audited pages
+- `<page>-sample-N.sample.json` — per-sample metrics (FCP, LCP, TBT, CLS,
+  Speed Index, score) under `metrics`
+- `summary.json` — median table across all samples for both audited pages,
+  under `pages[].median`
 - `<page>-sample-N.html` — full Lighthouse HTML report for each sample
+
+| JSON key           | Metric                   | Unit                |
+| ------------------ | ------------------------ | ------------------- |
+| `fcp`              | First Contentful Paint   | milliseconds        |
+| `lcp`              | Largest Contentful Paint | milliseconds        |
+| `tbt`              | Total Blocking Time      | milliseconds        |
+| `cls`              | Cumulative Layout Shift  | unitless score      |
+| `speedIndex`       | Speed Index              | milliseconds        |
+| `performanceScore` | Lighthouse Performance   | score from 0 to 100 |
+
+**Speed Index** measures how quickly the visible content of the page is
+painted during load. Lighthouse records a video of the load and computes the
+average time at which the viewport becomes visually complete. Find it in
+`metrics.speedIndex` of each `<page>-sample-N.sample.json` file and in
+`pages[].median.speedIndex` of `summary.json`.
 
 **User-flow performance** (`test-results/performance/`):
 

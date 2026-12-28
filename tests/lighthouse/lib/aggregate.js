@@ -1,4 +1,4 @@
-const METRIC_KEYS = ['fcp', 'lcp', 'tbt', 'cls', 'performanceScore'];
+const METRIC_KEYS = ['fcp', 'lcp', 'tbt', 'cls', 'speedIndex', 'performanceScore'];
 
 export const median = (values) => {
   if (!values?.length) throw new Error('median requires a non-empty array');

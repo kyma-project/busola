@@ -31,7 +31,14 @@ const AUTH_KEYS = {
   current: 'busola.current-cluster-name',
 };
 const DEBUG_PORT_BASE = 9222;
-const METRIC_KEYS = ['fcp', 'lcp', 'tbt', 'cls', 'performanceScore'];
+const METRIC_KEYS = [
+  'fcp',
+  'lcp',
+  'tbt',
+  'cls',
+  'speedIndex',
+  'performanceScore',
+];
 
 const PERF_SETTINGS = {
   formFactor: 'desktop',
