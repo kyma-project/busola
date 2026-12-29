@@ -112,10 +112,10 @@ npm run test:performance:trace                  # heavy tracing for user-flow (d
 | `speedIndex`       | Speed Index              | milliseconds        |
 | `performanceScore` | Lighthouse Performance   | score from 0 to 100 |
 
-**Speed Index** measures how quickly the visible content of the page is
-painted during load. Lighthouse records a video of the load and computes the
-average time at which the viewport becomes visually complete. Find it in
-`metrics.speedIndex` of each `<page>-sample-N.sample.json` file and in
+**Speed Index** measures how quickly the page's visible content is displayed
+during load. Lighthouse captures frames of the load and computes the average
+time at which visible parts of the viewport are painted. Lower is better. Find
+it in `metrics.speedIndex` of each `<page>-sample-N.sample.json` file and in
 `pages[].median.speedIndex` of `summary.json`.
 
 **User-flow performance** (`test-results/performance/`):
