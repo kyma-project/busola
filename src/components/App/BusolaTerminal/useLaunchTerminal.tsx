@@ -21,7 +21,7 @@ import {
 } from 'state/types';
 import { showTerminalAtom } from 'state/showTerminalAtom';
 
-const DEFAULT_IMAGE =
+export const DEFAULT_TERMINAL_IMAGE =
   'europe-docker.pkg.dev/kyma-project/prod/busola-dev-toolbox:latest';
 
 export const TERMINAL_NAMESPACE_NAME = 'busola-terminal';
@@ -58,7 +58,7 @@ export function useLaunchTerminal() {
       const clusterServer =
         cluster?.currentContext?.cluster?.cluster?.server ?? '';
 
-      const image: string = config?.image ?? DEFAULT_IMAGE;
+      const image: string = config?.image ?? DEFAULT_TERMINAL_IMAGE;
 
       const abortController = new AbortController();
       abortCtrlRef.current = abortController;
