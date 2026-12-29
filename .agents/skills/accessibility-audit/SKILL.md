@@ -89,7 +89,9 @@ temp file the skill deletes (the committed `test-acc-*.spec.js` specs are **neve
 `it` block per requested view**, so a list of views produces one spec that dumps each in turn
 (the dump command accumulates all views into one `concerns.json`). For each view fill:
 
-- `{{VIEW_LABEL}}` — the view's human-readable label (also the dump entry label).
+- `{{VIEW_LABEL_JSON}}` — the view's human-readable label as a JSON string literal: the output of
+  `JSON.stringify(label)`, quotes included, e.g. `"User's roles"`. Do not wrap it in extra quotes
+  and do not escape the label by hand. It is also the dump entry label.
 - `{{NAVIGATION_STEPS}}` — the `cy.navigateTo(...)` / click steps that reach the view (model them
   on the existing accessibility specs and `tests/integration/support/navigate-to.js`).
 - `{{VISIBLE_ASSERT}}` — an assertion the view rendered (e.g.
@@ -269,7 +271,7 @@ This is a manual eval artifact — there is no automated test harness.
 ### Cluster state: read-only
 
 **Decision:** the skill never seeds data. It audits views against whatever already exists in the
-user's cluster and namespace, and the generated spec performs **no** `POST`/`PUT`/`PATCH`/`DELETE`
+user's cluster and namespace, and the generated spec performs **no** requests that change cluster state
 — no namespace or resource creation, no form submission, no cleanup to do (opening a create form
 to audit it is fine; never save it). This keeps the "only writes" claim below true and matches the
 rule that state-changing operations only happen on explicit user action. The cost is coverage: a

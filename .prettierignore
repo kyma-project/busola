@@ -97,3 +97,6 @@ kyma/**
 
 backend/companion/credentials.json
 backend/core-ui
+
+# skill templates with {{PLACEHOLDER}} tokens (not valid JS until filled)
+.agents/skills/accessibility-audit/templates/*.template.js

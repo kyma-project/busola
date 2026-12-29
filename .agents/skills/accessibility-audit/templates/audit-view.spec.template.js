@@ -11,7 +11,8 @@
 // createNamespace / loadFiles / saveChanges). Audit what already exists.
 //
 // Placeholders:
-//   {{VIEW_LABEL}}       human-readable label for the audited view (also the dump entry label)
+//   {{VIEW_LABEL_JSON}}  the view label as a JSON string literal (the output of JSON.stringify(label),
+//                        quotes included), e.g. "User's roles". Also the dump entry label.
 //   {{NAVIGATION_STEPS}} Cypress commands that navigate to and settle on the view,
 //                        e.g. cy.navigateTo('Cluster Overview');
 //                        namespaced view: enter an EXISTING namespace first, e.g.
@@ -31,7 +32,7 @@ context('Accessibility audit', () => {
     cy.setUpContinuum('continuum/continuum.conf.js');
   });
 
-  it('Audits {{VIEW_LABEL}}', () => {
+  it('Audits ' + {{VIEW_LABEL_JSON}}, () => {
     cy.loginAndSelectCluster();
 
     // {{NAVIGATION_STEPS}}
@@ -40,6 +41,6 @@ context('Accessibility audit', () => {
 
     cy.runAllAccessibilityTests()
       .printAccessibilityTestResults()
-      .dumpAccessibilityConcerns('{{VIEW_LABEL}}');
+      .dumpAccessibilityConcerns({{VIEW_LABEL_JSON}});
   });
 });
