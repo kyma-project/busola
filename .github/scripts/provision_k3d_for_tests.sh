@@ -17,6 +17,10 @@ curl --fail --silent --show-error --location --retry 3 \
 printf '%s  %s\n' "$K3D_SHA256" "$K3D_BINARY" | sha256sum --check
 sudo install -m 0755 "$K3D_BINARY" /usr/local/bin/k3d
 
+# k3s needs this module. When it gets loaded while the cluster starts, the kernel can lock up
+# and freeze the machine: https://github.com/kubernetes/kubernetes/issues/145109
+sudo modprobe br_netfilter
+
 k3d cluster create k3dCluster \
   --agents 1 \
   --wait
