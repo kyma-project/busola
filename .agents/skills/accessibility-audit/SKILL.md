@@ -29,7 +29,8 @@ check a Busola view's accessibility.
 
 - `Read` / `Glob` / `Grep` — read the existing accessibility specs, the continuum command
   definitions (`tests/integration/continuum/cypress.js`), the template, and the dumped JSON.
-- `Bash` — run the Cypress audit (`npm run test:accesibility -- --spec ...`), manage the temp
+- `Bash` — run the Cypress audit (`npx cypress run --spec tests/accessibility/_audit.spec.js --browser chrome`
+  from `tests/integration`), manage the temp
   dump dir, and create the report dir.
 - `Write` — write the temporary `_audit.spec.js` (then delete it) and the timestamped report.
 
