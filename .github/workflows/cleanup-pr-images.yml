@@ -1,0 +1,86 @@
+name: Clean Up PR Images
+
+# Deletes PR images on GHCR (published by publish-pr-images.yml) that haven't
+# been updated for a week.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      max-age-days:
+        description: Delete PR images not updated for this many days
+        default: '7'
+      dry-run:
+        description: Only list what would be deleted
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  cleanup:
+    name: Delete old PR images
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAX_AGE_DAYS: ${{ inputs.max-age-days || '7' }}
+      DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+    steps:
+      - name: Delete old PR images
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$MAX_AGE_DAYS" =~ ^[0-9]+$ ]] || { echo "::error::max-age-days must be a number"; exit 1; }
+          if [[ "$(gh api "users/$GITHUB_REPOSITORY_OWNER" --jq .type)" == Organization ]]; then
+            api="orgs/$GITHUB_REPOSITORY_OWNER"
+          else
+            api="users/$GITHUB_REPOSITORY_OWNER"
+          fi
+          cutoff=$(date -u -d "$MAX_AGE_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          failed=0
+
+          for image in busola busola-web busola-backend busola-dev-toolbox; do
+            package="${GITHUB_REPOSITORY#*/}%2F$image"
+            if ! versions=$(gh api --paginate "$api/packages/container/$package/versions" \
+                --jq '.[] | {id, digest: .name, tags: .metadata.container.tags, updated: .updated_at}' 2> "$RUNNER_TEMP/err"); then
+              if grep -q "HTTP 404" "$RUNNER_TEMP/err"; then echo "$image: no package yet"; continue; fi
+              cat "$RUNNER_TEMP/err"; exit 1
+            fi
+
+            # 1. Old PR images, oldest first. GHCR can't delete a package's last tagged version, only
+            #    the whole package, which would also reset its settings (like public visibility).
+            tagged=$(jq -s '[.[] | select((.tags | length) > 0)] | length' <<< "$versions")
+            deleted=""
+            while read -r id digest tags; do
+              if (( tagged == 1 )); then echo "$image: keeping $tags, it's the last tagged image"; continue; fi
+              echo "$image: deleting $tags ($digest)"
+              if [[ "$DRY_RUN" == true ]] || gh api -X DELETE "$api/packages/container/$package/versions/$id" > /dev/null; then
+                deleted+="$digest"$'\n'
+                tagged=$((tagged - 1))
+              else
+                failed=1
+              fi
+            done < <(jq -rs --arg cutoff "$cutoff" \
+              'sort_by(.updated) | .[] | select((.tags | length) > 0 and .updated < $cutoff and all(.tags[]; startswith("PR-")))
+              | "\(.id) \(.digest) \(.tags | join(","))"' <<< "$versions")
+
+            # 2. Untagged leftovers. The platform images of a multi-arch image are untagged too,
+            #    so keep everything a remaining tag points to.
+            keep=""
+            while read -r digest; do
+              grep -qxF "$digest" <<< "$deleted" && continue
+              keep+=$(skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY,,}/$image@$digest" | jq -r '.manifests[]?.digest')$'\n'
+            done < <(jq -r 'select((.tags | length) > 0) | .digest' <<< "$versions")
+
+            while read -r id digest; do
+              grep -qxF "$digest" <<< "$keep" && continue
+              echo "$image: deleting untagged ($digest)"
+              [[ "$DRY_RUN" == true ]] && continue
+              gh api -X DELETE "$api/packages/container/$package/versions/$id" > /dev/null || failed=1
+            done < <(jq -r --arg cutoff "$cutoff" 'select((.tags | length) == 0 and .updated < $cutoff) | "\(.id) \(.digest)"' <<< "$versions")
+          done
+
+          exit "$failed"
