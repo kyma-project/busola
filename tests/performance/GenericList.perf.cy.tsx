@@ -209,8 +209,8 @@ describe('GenericList performance', () => {
         });
 
         cy.then(() => {
-          expect(collected.length, 'profiler data must be non-empty').to.be.gt(
-            0,
+          expect(collected.length, 'all samples must be collected').to.equal(
+            SAMPLES,
           );
           const samples = collected.map((c, i) => {
             const sample = { ...c, browserDuration: browserDurations[i] ?? 0 };
@@ -265,8 +265,8 @@ describe('GenericList performance', () => {
         cy.then(() => {
           expect(
             updateSamples.length,
-            'profiler update data must be non-empty',
-          ).to.be.gt(0);
+            'all samples must be collected',
+          ).to.equal(SAMPLES);
           const samples = updateSamples.map((s, i) => ({
             ...s,
             browserDuration: browserDurations[i] ?? 0,
@@ -318,8 +318,8 @@ describe('GenericList performance', () => {
         cy.then(() => {
           expect(
             updateSamples.length,
-            'profiler update data must be non-empty',
-          ).to.be.gt(0);
+            'all samples must be collected',
+          ).to.equal(SAMPLES);
           const samples = updateSamples.map((s, i) => ({
             ...s,
             browserDuration: browserDurations[i] ?? 0,
@@ -370,8 +370,8 @@ describe('GenericList performance', () => {
         cy.then(() => {
           expect(
             updateSamples.length,
-            'profiler update data must be non-empty',
-          ).to.be.gt(0);
+            'all samples must be collected',
+          ).to.equal(SAMPLES);
           const samples = updateSamples.map((s, i) => ({
             ...s,
             browserDuration: browserDurations[i] ?? 0,
@@ -429,8 +429,8 @@ describe('GenericList performance', () => {
         cy.then(() => {
           expect(
             updateSamples.length,
-            'profiler update data must be non-empty',
-          ).to.be.gt(0);
+            'all samples must be collected',
+          ).to.equal(SAMPLES);
           const samples = updateSamples.map((s, i) => ({
             ...s,
             browserDuration: browserDurations[i] ?? 0,
