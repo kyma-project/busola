@@ -101,6 +101,11 @@ jobs:
             const fmt = (val, baseVal, unit = 'ms') => {
               const v = val.toFixed(1);
               if (baseVal == null) return `${v}${unit}`;
+              if (baseVal === 0) {
+                const diff = val - baseVal;
+                const sign = diff >= 0 ? '+' : '';
+                return `${v}${unit} (${sign}${diff.toFixed(1)}${unit} vs baseline)`;
+              }
               const pct = ((val - baseVal) / baseVal) * 100;
               const sign = pct >= 0 ? '+' : '';
               const flag = pct > 15 ? ' ⚠️' : pct < -5 ? ' ✅' : '';
