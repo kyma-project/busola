@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useMatch } from 'react-router';
 import {
   addWorkerErrorListener,
   addWorkerListener,
@@ -13,6 +12,7 @@ import { authDataAtom } from 'state/authDataAtom';
 import { openapiAtom } from 'state/openapi/openapiAtom';
 import { openapiLastFetchedAtom } from 'state/openapi/openapiLastFetchedAtom';
 import { clusterAtom } from 'state/clusterAtom';
+import { isClusterUnreachable } from '../ClusterConnectionError';
 import { useNotification } from 'shared/contexts/NotificationContext';
 import { useTranslation } from 'react-i18next';
 import { useClustersInfo } from 'state/utils/getClustersInfo';
@@ -31,66 +31,63 @@ export const useResourceSchemas = () => {
   const authData = useAtomValue(authDataAtom);
   const openApi = useAtomValue(openapiAtom);
   const cluster = useAtomValue(clusterAtom);
-  const isClusterList = useMatch({ path: '/clusters' });
   const notification = useNotification();
   const { t } = useTranslation();
   const clusterInfo = useClustersInfo();
   const { currentCluster } = clusterInfo;
   const isSSOReady = useIsSSOReady();
   const renewing = useAtomValue(renewingAtom);
-  // No notifyError: this call site shows its own connection-failed toast.
   const reauth = useReauthenticate();
-  // Blocks a second `reauth` call when the effect re-runs before the browser
-  // navigates. Reset when we're no longer in the error branch.
-  const reauthTriggeredRef = useRef(false);
+  // Handle each failed request once, even if the next request also fails.
+  const handledFailure = useRef<typeof openApi | null>(null);
 
   const setSchemasState = useSetAtom(schemaWorkerStatusAtom);
   const [lastFetched, setLastFetched] = useAtom(openapiLastFetchedAtom);
 
+  const failure =
+    openApi.state === 'hasError' &&
+    authData &&
+    activeClusterName &&
+    activeClusterName === cluster?.contextName &&
+    isSSOReady &&
+    !renewing
+      ? openApi
+      : null;
+  const clusterUnreachable = isClusterUnreachable(failure?.error);
+
   useEffect(() => {
     // A successful schema fetch means the session works, so clear the loop count.
     // Not while a redirect is in flight: the data predates it and the claim must stay.
-    if (
-      openApi?.state === 'hasData' &&
-      authData &&
-      !isReauthRedirectPending()
-    ) {
+    if (openApi.state === 'hasData' && authData && !isReauthRedirectPending()) {
       resetAuthRedirectGuard();
     }
-    if (openApi?.state !== 'hasError' || !authData) {
-      reauthTriggeredRef.current = false;
+
+    if (openApi.state !== 'hasError' || !authData) {
+      handledFailure.current = null;
+      return;
     }
-    if (
-      authData &&
-      activeClusterName === cluster?.contextName &&
-      openApi?.state === 'hasError' &&
-      // Rate limiting is not a session drop; logging in again would only add requests.
-      (openApi.error as { code?: number } | undefined)?.code !== 429 &&
-      !isClusterList &&
-      // A 401 during a silent renew is transient, not a session drop.
-      !renewing &&
-      !reauthTriggeredRef.current
-    ) {
-      if (isSSOReady) {
-        reauthTriggeredRef.current = true;
-        notification.notifyError({
-          content: t('clusters.messages.connection-failed'),
-        });
-        // Falls back to the cluster list for non-OIDC clusters (null manager).
-        reauth(authUserManagerRef.current);
-      }
+
+    if (!failure || clusterUnreachable || handledFailure.current === failure) {
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    activeClusterName,
-    cluster?.contextName,
-    authData,
-    openApi.state,
-    isClusterList,
-    t,
-    isSSOReady,
-    renewing,
-  ]);
+
+    handledFailure.current = failure;
+    const error = failure.error as { code?: number; name?: string } | undefined;
+    if (error?.code === 429 || error?.name === 'AbortError') {
+      return;
+    }
+
+    notification.notifyError({
+      content:
+        error?.code === 403
+          ? t('common.errors.no-permissions')
+          : t('clusters.messages.connection-failed'),
+    });
+
+    if (error?.code === 401) {
+      reauth(authUserManagerRef.current);
+    }
+  }, [authData, openApi, failure, clusterUnreachable, t, notification, reauth]);
 
   useEffect(() => {
     const isNavigatingAway = !currentCluster || !activeClusterName;
@@ -140,4 +137,6 @@ export const useResourceSchemas = () => {
       terminateWorker();
     };
   }, []);
+
+  return { clusterUnreachable };
 };
