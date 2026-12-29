@@ -16,6 +16,17 @@ When I open a cluster in Busola, I see **Cluster Not Reachable**.
 ## Solution
 
 1. Check your kubeconfig by running `kubectl cluster-info` with the same context. See [kubectl](https://kubernetes.io/docs/reference/kubectl/).
-2. Ask your cluster administrator whether the ACL allows connections from the Busola backend. Once the backend can reach the cluster, choose **Retry** in the dashboard.
+2. If `kubectl` can't connect either, make sure that the cluster is running and that the ACL allows your IP address. Then, choose **Retry** in the dashboard.
+3. If `kubectl` works but the hosted dashboard still can't reach the cluster, the ACL is probably blocking the dashboard. The hosted dashboard doesn't have fixed IP addresses that you can add to the ACL. Instead, use one of the following options:
 
-If the hosted dashboard cannot access the cluster, [run Busola locally](../../contributor/busola-docker.md) from an allowed address or [deploy Busola inside the cluster](../01-40-deploy-access-kubernetes.md#deploying-busola-in-a-kubernetes-cluster). Open the cluster in that instance of Busola.
+   - Run Busola locally on a network that the ACL allows. Follow [Busola in Docker](https://github.com/kyma-project/busola/blob/main/docs/contributor/busola-docker.md), but use `-p 8000:3001` instead of `-p 3001:3001`.
+   - [Deploy Busola inside the cluster](../01-40-deploy-access-kubernetes.md#deploying-busola-in-a-kubernetes-cluster) and access it with port forwarding:
+
+     ```bash
+     kubectl port-forward --namespace "${NAMESPACE}" services/busola 8000:3001
+     ```
+
+   With both options, open `http://localhost:8000` and connect your cluster there. Use port `8000` because the default Kyma login doesn't accept `http://localhost:3001`.
+
+> [!NOTE]
+> If you expose Busola publicly, for example, with an APIRule or Ingress, users with valid credentials can access the cluster through it from any network, even if the ACL doesn't allow their IP address. To keep the ACL effective, use port forwarding instead.
