@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, PropsWithChildren } from 'react';
 import { MemoryRouter } from 'react-router';
 import { Provider, createStore } from 'jotai';
@@ -16,7 +16,14 @@ import {
 import { openapiAtom } from 'state/openapi/openapiAtom';
 import { useResourceSchemas } from './useResourceSchemas';
 
-const { reauthMock } = vi.hoisted(() => ({ reauthMock: vi.fn() }));
+const { reauthMock, notifyError } = vi.hoisted(() => ({
+  reauthMock: vi.fn(),
+  notifyError: vi.fn(),
+}));
+
+vi.mock('shared/contexts/NotificationContext', () => ({
+  useNotification: () => ({ notifyError }),
+}));
 
 vi.mock('state/useReauthenticate', () => ({
   useReauthenticate: () => reauthMock,
@@ -67,6 +74,7 @@ describe('useResourceSchemas redirect-loop guard', () => {
     sessionStorage.clear();
     resetReauthRedirectClaim();
     reauthMock.mockReset();
+    notifyError.mockReset();
   });
 
   it('keeps the loop count and the claim while a redirect is in flight', async () => {
@@ -105,12 +113,73 @@ describe('useResourceSchemas redirect-loop guard', () => {
     await waitFor(() => expect(reauthMock).toHaveBeenCalledTimes(1));
   });
 
-  it('does not log in again when the schema request is rate limited', async () => {
+  it.each([
+    { code: 502 },
+    { code: 503 },
+    { code: 504 },
+    new TypeError('Failed to fetch'),
+  ])('reports an unreachable cluster without logging in for %o', (error) => {
     const { Wrapper, store } = makeWrapper();
-    store.set(openapiAtom as any, { state: 'hasError', error: { code: 429 } });
+    store.set(openapiAtom as any, { state: 'hasError', error });
+
+    const { result } = renderHook(() => useResourceSchemas(), {
+      wrapper: Wrapper,
+    });
+
+    expect(result.current.clusterUnreachable).toBe(true);
+    expect(reauthMock).not.toHaveBeenCalled();
+    expect(notifyError).not.toHaveBeenCalled();
+
+    act(() => {
+      store.set(openapiAtom as any, { state: 'hasData', data: {} });
+    });
+
+    expect(result.current.clusterUnreachable).toBe(false);
+  });
+
+  it('still handles an expired session after a connection failure', async () => {
+    const { Wrapper, store } = makeWrapper();
+    store.set(openapiAtom as any, { state: 'hasError', error: { code: 502 } });
+    const { result } = renderHook(() => useResourceSchemas(), {
+      wrapper: Wrapper,
+    });
+    expect(result.current.clusterUnreachable).toBe(true);
+    expect(reauthMock).not.toHaveBeenCalled();
+
+    act(() => {
+      store.set(openapiAtom as any, {
+        state: 'hasError',
+        error: { status: 'Failure', code: 401 },
+      });
+    });
+
+    await waitFor(() => expect(reauthMock).toHaveBeenCalledTimes(1));
+    expect(result.current.clusterUnreachable).toBe(false);
+  });
+
+  it('does not treat a forbidden request as an outage or an expired session', async () => {
+    const { Wrapper, store } = makeWrapper();
+    store.set(openapiAtom as any, { state: 'hasError', error: { code: 403 } });
     renderHook(() => useResourceSchemas(), { wrapper: Wrapper });
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith({
+        content: 'common.errors.no-permissions',
+      }),
+    );
     expect(reauthMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['rate limited', { code: 429 }],
+    ['aborted', new DOMException('Canceled', 'AbortError')],
+  ])('ignores a schema request that was %s', (_reason, error) => {
+    const { Wrapper, store } = makeWrapper();
+    store.set(openapiAtom as any, { state: 'hasError', error });
+
+    renderHook(() => useResourceSchemas(), { wrapper: Wrapper });
+
+    expect(reauthMock).not.toHaveBeenCalled();
+    expect(notifyError).not.toHaveBeenCalled();
   });
 });
