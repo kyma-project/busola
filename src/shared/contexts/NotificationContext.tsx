@@ -1,10 +1,9 @@
-import { Toast, ToastDomRef } from '@ui5/webcomponents-react';
+import { Toast } from '@ui5/webcomponents-react';
 import {
   createContext,
   useCallback,
   useContext,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import {
@@ -42,17 +41,14 @@ export const NotificationProvider = ({
   const [toastProps, setToastProps] = useState<ToastProps | null>();
   const [errorProps, setErrorProps] = useState<ErrorModalProps | null>();
 
-  const toast = useRef<ToastDomRef | null>(null);
+  // A UI5 toast that gets reopened while it closes stays invisible and open forever,
+  // so every message gets its own toast
+  const [toastId, setToastId] = useState(0);
 
-  const notifySuccess = useCallback(
-    function (notificationProps: ToastProps) {
-      setToastProps(notificationProps);
-      if (toast.current && !toastProps?.parentContainer) {
-        toast.current.open = true;
-      }
-    },
-    [toastProps?.parentContainer],
-  );
+  const notifySuccess = useCallback(function (notificationProps: ToastProps) {
+    setToastProps(notificationProps);
+    setToastId((id) => id + 1);
+  }, []);
 
   const notifyError = useCallback(function (
     notificationProps: Omit<ErrorModalProps, 'close'>,
@@ -77,9 +73,9 @@ export const NotificationProvider = ({
       {toastProps?.parentContainer &&
         createPortal(
           <Toast
+            key={toastId}
             accessible-name="notification-content"
             open={!!toastProps}
-            ref={toast}
             duration={defaultVisibilityTime}
             style={{ zIndex: 1 }}
             onClose={(e) => {
@@ -93,8 +89,9 @@ export const NotificationProvider = ({
         )}
       {!toastProps?.parentContainer && (
         <Toast
+          key={toastId}
           accessible-name="notification-content"
-          ref={toast}
+          open={!!toastProps}
           duration={defaultVisibilityTime}
           style={{ zIndex: 1 }}
         >

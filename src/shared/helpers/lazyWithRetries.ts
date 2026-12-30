@@ -4,6 +4,11 @@ import {
   subscribeReauthRedirect,
 } from 'state/utils/authRedirectLoopGuard';
 
+const CHUNK_LOAD_ERRORS = [
+  'Failed to fetch dynamically imported module',
+  'Unable to preload CSS', // thrown by Vite when a chunk's stylesheet is missing
+];
+
 const untilReauthRedirectReleased = () =>
   new Promise<void>((resolve) => {
     const unsubscribe = subscribeReauthRedirect(() => {
@@ -23,8 +28,8 @@ export const lazyWithRetries = <T extends ComponentType<any>>(
       // Safari fails pending chunk loads once the IdP redirect starts, while the
       // old page is still on screen; stay suspended until the page has left.
       while (isReauthRedirectPending()) await untilReauthRedirectReleased();
-      const isChunkLoadFailed = error?.message?.includes(
-        'Failed to fetch dynamically imported module',
+      const isChunkLoadFailed = CHUNK_LOAD_ERRORS.some((message) =>
+        error?.message?.includes(message),
       );
 
       if (isChunkLoadFailed) {
