@@ -176,16 +176,16 @@ describe('GenericList performance', () => {
             browserDuration = duration;
           });
 
+          cy.get('ui5-table-row,tr[role="row"]').should('have.length.gte', 1);
           cy.get('@profilerData').then((data: any) => {
-            const mounts = data.filter((d: any) => d.phase === 'mount');
-            if (mounts.length > 0) {
+            if (data.length > 0) {
               samples.push({
-                actualDuration: mounts.reduce(
+                actualDuration: data.reduce(
                   (sum: number, c: any) => sum + c.actualDuration,
                   0,
                 ),
-                baseDuration: mounts[mounts.length - 1].baseDuration,
-                commitCount: mounts.length,
+                baseDuration: data[data.length - 1].baseDuration,
+                commitCount: data.length,
                 browserDuration,
               });
             }
