@@ -154,7 +154,7 @@ describe('GenericList performance', () => {
         );
 
         const searchInput = () =>
-          cy.get('ui5-input[type="Search"]').shadow().find('input');
+          cy.get('ui5-input[type="Search"]').find('input');
 
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
@@ -224,7 +224,7 @@ describe('GenericList performance', () => {
           let browserDuration = 0;
 
           measureInteraction(`sort-${size}-${i}`, () => {
-            cy.get('[accessible-name="open-sort-modal"]').click();
+            cy.get('[accessible-name="open-sort-modal"]').first().click();
             cy.get('.sorting-modal').should('exist');
             cy.get(`ui5-radio-button[value="${order}"]`).click();
             return cy
