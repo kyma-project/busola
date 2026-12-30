@@ -2,7 +2,7 @@ name: PR Integration Cluster Tests
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/pull-integration-cluster-k3d.yml'
       - '.github/scripts/**'
