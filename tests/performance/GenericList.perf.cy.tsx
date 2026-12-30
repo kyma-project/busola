@@ -230,11 +230,12 @@ describe('GenericList performance', () => {
           let browserDuration = 0;
 
           measureInteraction(`sort-${size}-${i}`, () => {
-            cy.get('[accessible-name="open-sort-modal"]').first().click();
-            cy.get('.sorting-modal').should('exist');
-            cy.get(`ui5-radio-button[value="${order}"]`).click();
+            const o = { includeShadowDom: false };
+            cy.get('[accessible-name="open-sort-modal"]', o).first().click();
+            cy.get('.sorting-modal', o).should('exist');
+            cy.get(`ui5-radio-button[value="${order}"]`, o).click();
             return cy
-              .get('.sorting-modal')
+              .get('.sorting-modal', o)
               .find('ui5-button[design="Emphasized"]')
               .click();
           }).then((duration: number) => {
