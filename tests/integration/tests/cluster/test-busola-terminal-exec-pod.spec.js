@@ -45,7 +45,7 @@ context('Test Busola Terminal exec into Pod', () => {
 
     cy.get('ui5-dialog')
       .find('.status-message-success')
-      .should('have.length', 1);
+      .should('have.length', 2);
   });
 
   it('Go to pod view and check if Exec button is visible', () => {
@@ -59,10 +59,11 @@ context('Test Busola Terminal exec into Pod', () => {
 
     cy.navigateTo('Workloads', 'Pods');
 
-    cy.get('ui5-table-row', { timeout: 60000 })
-      .contains(POD_NAME)
-      .parents('ui5-table-row')
-      .should('contain.text', 'Running');
+    // the first image pull can take close to a minute
+    cy.contains('ui5-table-row', POD_NAME, { timeout: 90000 }).should(
+      'contain.text',
+      'Running',
+    );
 
     cy.get('ui5-table-row').contains(POD_NAME).click();
     cy.contains('ui5-button', 'Exec').should('be.visible');

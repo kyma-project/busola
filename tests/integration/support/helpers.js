@@ -4,6 +4,13 @@ export function chooseComboboxOption(selector, optionText, force = false) {
   // wait for the specific option to be registered before typing
   combobox().find(`ui5-cb-item[text*="${optionText}"]`).should('exist');
 
+  let opened = false;
+  combobox().then(($combobox) => {
+    $combobox[0].addEventListener('open', () => (opened = true), {
+      once: true,
+    });
+  });
+
   cy.get(`ui5-combobox${selector}`)
     .find('input')
     .should('not.be.disabled')
@@ -20,6 +27,12 @@ export function chooseComboboxOption(selector, optionText, force = false) {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
+
+  // UI5 can report "open" late and then moves the focus back to this combobox,
+  // even if the test is already typing into the next field.
+  cy.wrap(null, { log: false }).should(() => {
+    expect(opened, 'combobox finished opening').to.equal(true);
+  });
 
   cy.get('ui5-cb-item:visible').contains(optionText).click({ force: force });
 }

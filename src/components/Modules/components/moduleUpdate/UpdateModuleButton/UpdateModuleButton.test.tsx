@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { renderFinished } from '@ui5/webcomponents-base';
 
 vi.mock('react-i18next', async () => {
   const actual: any = await vi.importActual('react-i18next');
@@ -87,6 +88,14 @@ describe('UpdateModuleButton', () => {
     notifySuccessMock.mockReset();
     notifyErrorMock.mockReset();
     uploadResourcesMock.mockReset();
+  });
+
+  // flush deferred UI5 Dialog renders before teardown (twice: first reschedules, second flushes)
+  afterEach(async () => {
+    await act(async () => {
+      await renderFinished();
+      await renderFinished();
+    });
   });
 
   it('renders the Update button', () => {

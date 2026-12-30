@@ -53,7 +53,8 @@ describe('ResourcesList', () => {
   it('renders resource names', () => {
     cy.mount(<ResourcesList {...baseProps} resources={mockResources} />);
 
-    cy.contains('my-config').should('be.visible');
+    // the first test also waits for the lazy-loaded injections
+    cy.contains('my-config', { timeout: 10000 }).should('be.visible');
     cy.contains('app-settings').should('be.visible');
   });
 

@@ -271,8 +271,8 @@ context('Test Kyma Modules views', () => {
 
     chooseSelectOption(/Predefined .*/);
 
-    // the shared "Modules updated" toast lingers from the previous test, so gate on this test's own PATCH
-    cy.intercept('PATCH', '**/kymas/*').as('patchKyma');
+    // the previous test's toast has the same text
+    cy.get('ui5-toast[open]').should('not.exist');
 
     cy.saveChanges('Edit', { waitForToast: false });
 
@@ -280,10 +280,10 @@ context('Test Kyma Modules views', () => {
 
     cy.get('ui5-button').contains('Change').click();
 
-    cy.wait('@patchKyma');
-
-    // existence not visibility: the toast fades after ~3s but keeps its text
-    cy.contains('ui5-toast', 'Modules updated').should('exist');
+    // a closed toast keeps its text, and a click on View has no effect until the save is done
+    cy.contains('ui5-toast[open]', 'Modules updated', {
+      timeout: 30000,
+    }).should('exist');
 
     cy.inspectTab('View');
 
