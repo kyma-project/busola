@@ -30,18 +30,20 @@ export function measureInteraction(
   label: string,
   action: () => Cypress.Chainable | void,
 ): Cypress.Chainable<number> {
-  performance.mark(`${label}:start`);
-  const result = action();
-
-  const wait: Cypress.Chainable = result ?? cy.wrap(null, { log: false });
-  return wait.then(() => {
-    performance.mark(`${label}:end`);
-    performance.measure(label, `${label}:start`, `${label}:end`);
-    const entry = performance.getEntriesByName(label).at(-1)!;
-    performance.clearMarks(`${label}:start`);
-    performance.clearMarks(`${label}:end`);
-    performance.clearMeasures(label);
-    assertFinite(entry.duration, label);
-    return entry.duration;
-  }) as Cypress.Chainable<number>;
+  return cy
+    .wrap(null, { log: false })
+    .then(() => {
+      performance.mark(`${label}:start`);
+      return action() ?? cy.wrap(null, { log: false });
+    })
+    .then(() => {
+      performance.mark(`${label}:end`);
+      performance.measure(label, `${label}:start`, `${label}:end`);
+      const entry = performance.getEntriesByName(label).at(-1)!;
+      performance.clearMarks(`${label}:start`);
+      performance.clearMarks(`${label}:end`);
+      performance.clearMeasures(label);
+      assertFinite(entry.duration, label);
+      return entry.duration;
+    }) as Cypress.Chainable<number>;
 }
