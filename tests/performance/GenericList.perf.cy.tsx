@@ -155,14 +155,12 @@ describe('GenericList performance', () => {
 
         // cy.get() with includeShadowDom:true recurses through all shadow roots —
         // with large datasets (hundreds of UI5 rows) this hits the JS call stack limit.
-        // Native querySelector bypasses Cypress's collectRoots traversal entirely.
+        // Per-command includeShadowDom:false finds the element in light DOM only,
+        // then shadowRoot is accessed directly without Cypress traversal.
         const searchInput = () =>
-          cy.document().then((doc) => {
-            const input = doc
-              .querySelector<HTMLElement>('ui5-input[type="Search"]')
-              ?.shadowRoot?.querySelector<HTMLElement>('input');
-            return cy.wrap(input);
-          });
+          cy
+            .get('ui5-input[type="Search"]', { includeShadowDom: false })
+            .then(($el) => cy.wrap($el[0].shadowRoot!.querySelector('input')));
 
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
