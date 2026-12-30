@@ -8,8 +8,8 @@ jobs:
   markdown-link-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: gaurav-nelson/github-action-markdown-link-check@d53a906aa6b22b8979d33bc86170567e619495ec
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: step-security/github-action-markdown-link-check@0dd51a3ded30f612ff77b33988b04b84f54902eb # v1.0.19
         with:
           use-quiet-mode: 'yes'
           use-verbose-mode: 'yes'

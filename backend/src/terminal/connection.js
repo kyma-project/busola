@@ -1,4 +1,6 @@
 import { WebSocket } from 'ws';
+import config from '../config/config.js';
+import { resolveOrBlockPrivateIpAddress } from '../../utils/network-utils.js';
 
 const Colors = Object.freeze({
   SUCCESS: '\x1b[32m',
@@ -145,6 +147,14 @@ export class WebSocketConnection {
         key: this.authHeaders.clientKey,
       };
     }
+
+    const allowPrivateIps =
+      config.features?.ALLOW_PRIVATE_IPS?.isEnabled ?? false;
+
+    if (!allowPrivateIps) {
+      opts.lookup = resolveOrBlockPrivateIpAddress;
+    }
+
     if (this.frontWS.readyState !== WebSocket.OPEN) {
       this.logger.info(
         'Reconnection aborted because Frontend WebSocket closed.',

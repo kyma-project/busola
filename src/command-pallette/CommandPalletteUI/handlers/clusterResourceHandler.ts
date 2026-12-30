@@ -353,7 +353,6 @@ function createResults(context: CommandPaletteContext): Result[] {
   let resources = resourceCache[resourceType] || [];
 
   if (typeof resources !== 'object') {
-    //@ts-expect-error TODO: handle type in Result
     return [linkToList, { type: LOADING_INDICATOR }];
   }
   if (resourceType === 'namespaces' && !showHiddenNamespaces) {

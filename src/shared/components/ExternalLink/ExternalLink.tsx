@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, FlexBox, Icon, Link } from '@ui5/webcomponents-react';
-import { sanitizeURLSync } from 'url-sanitizer';
+import { safeExternalUrl } from 'shared/utils/safeExternalUrl';
 
 type LinkProps = {
   url: string;
@@ -33,7 +33,7 @@ export const ExternalLink = ({
   linkClassName,
 }: LinkProps) => {
   const { t } = useTranslation();
-  const safeUrl = sanitizeURLSync(url) ?? '';
+  const safeUrl = safeExternalUrl(url);
 
   if (type === 'button') {
     return (

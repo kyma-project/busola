@@ -125,6 +125,8 @@ clusters:
   messages:
     choose-cluster: Choose Context
     connection-failed: Error connecting to cluster. Check your configuration and make sure the cluster is online.
+    unreachable: The dashboard cannot reach this cluster. The cluster may be offline, or its access control list (ACL) may be blocking the connection.
+    unreachable-title: Cluster Not Reachable
     wrong-configuration: Cannot apply the configuration
   name_singular: Cluster
   oidc: OIDC
@@ -1559,18 +1561,26 @@ terminal:
     description: It's a browser-based shell inside Kyma dashboard that's connected directly to your cluster, making it easier to troubleshoot, test, and explore without setting it up locally.
     open: Open Terminal
     title: Try the terminal
+  exec:
+    command: Command
+    container: Container
+    exec: Exec
+    open: Exec
+    title: Exec options
   messages:
-    closed: Connection closed.
+    closed: Connection closed for {{name}}.
     connected: Connected to terminal.
     connection-error: WebSocket connection error.
     connection-lost: Connection lost, reconnecting to Busola backend...
+    exec-connection-lost-error: Connection lost. Rerun your last command.
     reconnect-failed: All attempts to reconnect failed.
-    reconnecting: Reconnecting in {{delay}}s...
+    reconnecting: Reconnecting in {{delay}}s... Attempts [{{current}} of {{max}}]
     unknown-error: Unknown error.
   name: Terminal
   status:
+    connecting: Connecting…
     error: Terminal encountered unexpected error
-    provisioning: Connecting…
+    provisioning: Creating Terminal...
     reconnecting: Reconnecting...
 upload-yaml:
   errors: Errors

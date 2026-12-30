@@ -3,7 +3,7 @@ import pluralize from 'pluralize';
 import { cloneDeep } from 'lodash';
 import { NavNode } from 'state/types';
 import { K8sResource } from 'types';
-import { RelationResource, ResourceGraphConfig } from '../types';
+import { ResourceGraphConfig } from '../types';
 
 export function wrap(str: string, characterCount = 15) {
   return _.chunk(str.split(''), characterCount)
@@ -104,21 +104,6 @@ export function findRelatedResources(
   return relations.filter(
     (relation, i) => relations.findIndex((r) => r.kind === relation.kind) === i,
   );
-}
-
-export function getApiPath(
-  relatedResource: RelationResource,
-  nodes: NavNode[],
-) {
-  // check if (version, group) are defined
-  const { version, group } = relatedResource;
-  if (version && group) {
-    const apiGroup = group ? `apis/${group}` : 'api';
-    return `/${apiGroup}/${version}`;
-  }
-
-  // fallback to navigation nodes
-  return getApiPath2Todo(relatedResource, nodes);
 }
 
 export function getApiPath2Todo(resource: { kind: string }, nodes: NavNode[]) {

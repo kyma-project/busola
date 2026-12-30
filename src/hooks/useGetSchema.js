@@ -73,7 +73,6 @@ export const useGetSchema = ({
   return { schema, error, loading };
 };
 
-// TODO error/loading
 export const useGetResourceSchemas = (resources) => {
   const schemaIds = useMemo(
     () =>
@@ -121,11 +120,11 @@ export const useGetResourceSchemas = (resources) => {
     });
     addWorkerListener('customError', (err) => {
       setError(err);
-      setLoading(mapValues(resources).map(() => false));
+      setLoading(mapValues(resources, () => false));
     });
     addWorkerErrorListener((err) => {
       setError(err);
-      setLoading(mapValues(resources).map(() => false));
+      setLoading(mapValues(resources, () => false));
     });
   }, [
     areSchemasComputed,

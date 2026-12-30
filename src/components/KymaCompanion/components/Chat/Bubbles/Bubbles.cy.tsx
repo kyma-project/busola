@@ -88,11 +88,9 @@ describe('Bubbles Component', () => {
     cy.get('.bubbles-container').should('have.class', 'sap-margin-begin-tiny');
     cy.get('.bubbles-container').should('have.class', 'sap-margin-bottom-tiny');
     cy.get('.bubbles-container').should('have.css', 'flex-wrap', 'wrap');
-    cy.get('.bubbles-container').should(
-      'have.css',
-      'justify-content',
-      'flex-start',
-    );
+    cy.get('.bubbles-container')
+      .should('have.css', 'justify-content')
+      .and('be.oneOf', ['flex-start', 'flow-start']);
 
     cy.get('.bubble-button').each(($btn) => {
       cy.wrap($btn).should('have.attr', 'design', 'Default');

@@ -121,7 +121,6 @@ function createResults(context: CommandPaletteContext): Result[] | null {
   };
 
   if (typeof helmReleases !== 'object') {
-    //@ts-expect-error Todo: handle 'type' in Result[]
     return [linkToList, { type: LOADING_INDICATOR }];
   }
 

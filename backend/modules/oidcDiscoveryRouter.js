@@ -3,8 +3,8 @@ import rateLimit from 'express-rate-limit';
 import {
   isValidHost,
   resolveOrBlockPrivateIpAddress,
-  PrivateIPUsedError,
 } from '../utils/network-utils.js';
+import { PrivateIPUsedError } from '../utils/http-errors.js';
 
 const router = express.Router();
 

@@ -34,11 +34,13 @@ export const ModuleTemplatesContext = createContext<ModuleTemplatesContextType>(
 
 export function ModuleTemplatesContextProvider({
   children,
+  pollingInterval,
 }: {
   children: ReactNode;
+  pollingInterval?: number;
 }) {
   const { data: allModuleTemplates, loading: moduleTemplatesLoading } =
-    useModuleTemplatesQuery({});
+    useModuleTemplatesQuery({ pollingInterval });
 
   const {
     data: externalCommunityModuleTemplates,
@@ -96,7 +98,7 @@ export function ModuleTemplatesContextProvider({
   );
 
   const { data: moduleReleaseMetas, loading: moduleReleaseMetasLoading } =
-    useModulesReleaseQuery({});
+    useModulesReleaseQuery({ pollingInterval });
 
   const {
     communityTemplates: communityModuleTemplates,

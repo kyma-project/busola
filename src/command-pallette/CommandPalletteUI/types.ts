@@ -48,15 +48,21 @@ export type HelpEntries = {
   others: OthersHelpEntries[];
 };
 
-export type Result = {
+export type ResultItem = {
   label: string;
   category?: string;
   query: string;
   onActivate: () => boolean | void;
   customActionText?: string;
-  type?: 'LOADING_INDICATOR';
   aliases?: string[];
+  type?: undefined;
 };
+
+export type LoadingIndicator = {
+  type: typeof LOADING_INDICATOR;
+};
+
+export type Result = ResultItem | LoadingIndicator;
 
 export type Handler = {
   getSuggestion: (ctx: CommandPaletteContext) => string | undefined;

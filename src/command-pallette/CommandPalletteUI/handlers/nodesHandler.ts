@@ -98,9 +98,7 @@ function createResults(context: CommandPaletteContext): Result[] | null {
   const { resourceCache, tokens } = context;
   const nodes = resourceCache['nodes'];
   if (typeof nodes !== 'object') {
-    return [
-      { type: LOADING_INDICATOR, label: '', query: '', onActivate: () => {} },
-    ];
+    return [{ type: LOADING_INDICATOR }];
   }
 
   const name = tokens[2];

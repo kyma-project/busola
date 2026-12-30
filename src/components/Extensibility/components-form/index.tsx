@@ -23,8 +23,6 @@ import { CustomFieldInjector } from '../plugins/CustomFieldInjector';
 import { EnumHandler } from '../plugins/EnumHandler';
 import { VisibilityHandler } from '../plugins/VisibilityHandler';
 import { TriggerHandler } from '../plugins/TriggerHandler';
-// TODO
-// import { ContextSwitcher } from '../plugins/ContextSwitcher';
 
 import { Jsonata } from './Jsonata';
 import { StringRenderer } from './StringRenderer';
@@ -49,8 +47,6 @@ import { checkRequiredType } from '../helpers';
 const SchemaPluginsAdapter = schemaPluginsAdapterBuilder([validatorPlugin]);
 
 const widgetPlugins = [
-  // TODO
-  // ContextSwitcher,
   ReferencingHandler,
   ExtractStorePlugin,
   CombiningHandler,

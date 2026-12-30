@@ -32,6 +32,28 @@ export type ErrorModalProps = ToastProps & {
   wider?: boolean;
 };
 
+export function retryActions(
+  label: string,
+  onRetry: () => void,
+): ErrorModalProps['actions'] {
+  return function renderRetryActions(close, defaultCloseButton) {
+    return (
+      <>
+        <Button
+          design="Emphasized"
+          onClick={() => {
+            close();
+            onRetry();
+          }}
+        >
+          {label}
+        </Button>
+        {defaultCloseButton(close)}
+      </>
+    );
+  };
+}
+
 export function ErrorModal({
   header,
   buttonDismissText,

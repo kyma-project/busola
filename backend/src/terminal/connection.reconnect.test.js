@@ -1,6 +1,11 @@
 import { WebSocketServer } from 'ws';
 import { WebSocketConnection } from './connection.js';
 
+// Enable LocalIp Connection to allow to connect to real Websocket mock on localhost
+vi.mock('../config/config.js', () => ({
+  default: { features: { ALLOW_PRIVATE_IPS: { isEnabled: true } } },
+}));
+
 // Stand-in for the GCP load balancer that drops idle connections but keeps them
 // alive on any frame (incl. a ping). Reproduces the idle-drop locally.
 const IDLE_MS = 300;
