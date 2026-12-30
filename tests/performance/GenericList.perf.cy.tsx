@@ -1,5 +1,5 @@
 /* global cy, describe, it */
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GenericList } from 'shared/components/GenericList/GenericList';
 import { generateEntries, type DatasetSize } from './lib/fixtures';
 import {
@@ -53,70 +53,6 @@ function waitForUpdate() {
   cy.get('@profilerData').should(
     (data: any) =>
       expect(data.some((d: any) => d.phase === 'update')).to.be.true,
-  );
-}
-
-// Externally filters entries so the interaction avoids shadow-DOM traversal.
-// window.__setFilter drives each sample; GenericList re-renders its rows.
-function FilterWrapper({
-  entries,
-  ...props
-}: {
-  entries: any[];
-  headerRenderer: () => string[];
-  rowRenderer: (entry: any) => any[];
-}) {
-  const [filter, setFilter] = useState('');
-  const filteredEntries = useMemo(
-    () =>
-      filter ? entries.filter((e: any) => e.name.includes(filter)) : entries,
-    [entries, filter],
-  );
-
-  useEffect(() => {
-    (window as any).__setFilter = setFilter;
-    return () => {
-      delete (window as any).__setFilter;
-    };
-  }, []);
-
-  return (
-    <GenericList
-      entries={filteredEntries}
-      searchSettings={{ showSearchField: false }}
-      {...props}
-    />
-  );
-}
-
-// Externally sorts entries so the interaction avoids the sort-modal shadow DOM.
-// window.__triggerSort drives each sample; GenericList re-renders its rows.
-function SortWrapper({
-  entries,
-  ...props
-}: {
-  entries: any[];
-  headerRenderer: () => string[];
-  rowRenderer: (entry: any) => any[];
-}) {
-  const [items, setItems] = useState(() => [...entries]);
-
-  useEffect(() => {
-    (window as any).__triggerSort = (asc: boolean) =>
-      setItems((prev) =>
-        [...prev].sort((a, b) => (asc ? nameSort(a, b) : nameSort(b, a))),
-      );
-    return () => {
-      delete (window as any).__triggerSort;
-    };
-  }, []);
-
-  return (
-    <GenericList
-      entries={items}
-      searchSettings={{ showSearchField: false }}
-      {...props}
-    />
   );
 }
 
@@ -210,13 +146,15 @@ describe('GenericList performance', () => {
         const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
-          <FilterWrapper
+          <GenericList
             entries={entries}
             headerRenderer={headerRenderer}
             rowRenderer={rowRenderer}
           />,
         );
-        cy.window().should('have.property', '__setFilter');
+
+        const searchInput = () =>
+          cy.get('ui5-input[type="Search"]').shadow().find('input');
 
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
@@ -224,7 +162,7 @@ describe('GenericList performance', () => {
           let browserDuration = 0;
 
           measureInteraction(`filter-${size}-${i}`, () => {
-            cy.window().then((win) => (win as any).__setFilter('resource-1'));
+            return searchInput().type('resource-1', { delay: 0 });
           }).then((duration: number) => {
             browserDuration = duration;
           });
@@ -247,7 +185,7 @@ describe('GenericList performance', () => {
 
           // Reset for next sample
           cy.get('@profilerData').then((data: any) => data.splice(0));
-          cy.window().then((win) => (win as any).__setFilter(''));
+          searchInput().clear();
           waitForUpdate();
         });
 
@@ -269,24 +207,30 @@ describe('GenericList performance', () => {
         const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
-          <SortWrapper
+          <GenericList
             entries={entries}
             headerRenderer={headerRenderer}
             rowRenderer={rowRenderer}
+            sortBy={{ Name: nameSort }}
           />,
         );
-        cy.window().should('have.property', '__triggerSort');
 
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
 
-          // Alternate ASC/DESC each sample so each call actually triggers a re-render
-          const asc = i % 2 === 0;
+          // Alternate DESC/ASC so each sample triggers a real re-render
+          const order = i % 2 === 0 ? 'DESC' : 'ASC';
 
           let browserDuration = 0;
 
           measureInteraction(`sort-${size}-${i}`, () => {
-            cy.window().then((win) => (win as any).__triggerSort(asc));
+            cy.get('[accessible-name="open-sort-modal"]').click();
+            cy.get('.sorting-modal').should('exist');
+            cy.get(`ui5-radio-button[value="${order}"]`).click();
+            return cy
+              .get('.sorting-modal')
+              .find('ui5-button[design="Emphasized"]')
+              .click();
           }).then((duration: number) => {
             browserDuration = duration;
           });
