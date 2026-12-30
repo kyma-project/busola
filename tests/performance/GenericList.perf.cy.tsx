@@ -2,7 +2,11 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { GenericList } from 'shared/components/GenericList/GenericList';
 import { generateEntries, type DatasetSize } from './lib/fixtures';
-import { measureInteraction, validateSample } from './lib/metrics';
+import {
+  measureInteraction,
+  validateSample,
+  type RenderSample,
+} from './lib/metrics';
 import {
   buildScenarioSummary,
   buildSummary,
@@ -42,26 +46,6 @@ const rowRenderer = (entry: any) => [
   <LabelChips key={entry.metadata.uid} labels={entry.metadata.labels} />,
 ];
 const nameSort = (a: any, b: any) => a.name.localeCompare(b.name);
-
-function collectUpdates(
-  profilerData: any,
-  samples: {
-    actualDuration: number;
-    baseDuration: number;
-    commitCount: number;
-  }[],
-) {
-  const updates = profilerData.filter((d: any) => d.phase === 'update');
-  if (updates.length === 0) return;
-  samples.push({
-    actualDuration: updates.reduce(
-      (sum: number, c: any) => sum + c.actualDuration,
-      0,
-    ),
-    baseDuration: updates[updates.length - 1].baseDuration,
-    commitCount: updates.length,
-  });
-}
 
 // Wait for React to commit an update without traversing the DOM.
 // cy.get('@profilerData') retrieves the alias reference — no DOM snapshot overhead.
@@ -175,14 +159,11 @@ describe('GenericList performance', () => {
     SIZES.forEach((size) => {
       it(`mounts with ${size} dataset`, () => {
         const entries = generateEntries(size);
-        const collected: {
-          actualDuration: number;
-          baseDuration: number;
-          commitCount: number;
-        }[] = [];
-        const browserDurations: number[] = [];
+        const samples: RenderSample[] = [];
 
         Cypress._.times(SAMPLES, (i) => {
+          let browserDuration = 0;
+
           measureInteraction(`mount-${size}-${i}`, () => {
             cy.mountWithProfiler(
               <GenericList
@@ -191,32 +172,31 @@ describe('GenericList performance', () => {
                 rowRenderer={rowRenderer}
               />,
             );
-          }).then((duration: number) => browserDurations.push(duration));
+          }).then((duration: number) => {
+            browserDuration = duration;
+          });
 
           cy.get('@profilerData').then((data: any) => {
             const mounts = data.filter((d: any) => d.phase === 'mount');
             if (mounts.length > 0) {
-              collected.push({
+              samples.push({
                 actualDuration: mounts.reduce(
                   (sum: number, c: any) => sum + c.actualDuration,
                   0,
                 ),
                 baseDuration: mounts[mounts.length - 1].baseDuration,
                 commitCount: mounts.length,
+                browserDuration,
               });
             }
           });
         });
 
         cy.then(() => {
-          expect(collected.length, 'all samples must be collected').to.equal(
+          expect(samples.length, 'all samples must be collected').to.equal(
             SAMPLES,
           );
-          const samples = collected.map((c, i) => {
-            const sample = { ...c, browserDuration: browserDurations[i] ?? 0 };
-            validateSample(sample);
-            return sample;
-          });
+          samples.forEach(validateSample);
           allScenarios.push(buildScenarioSummary('mount', size, samples));
         });
       });
@@ -227,12 +207,7 @@ describe('GenericList performance', () => {
     SIZES.forEach((size) => {
       it(`filters with ${size} dataset`, () => {
         const entries = generateEntries(size);
-        const updateSamples: {
-          actualDuration: number;
-          baseDuration: number;
-          commitCount: number;
-        }[] = [];
-        const browserDurations: number[] = [];
+        const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
           <FilterWrapper
@@ -246,15 +221,29 @@ describe('GenericList performance', () => {
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
 
+          let browserDuration = 0;
+
           measureInteraction(`filter-${size}-${i}`, () => {
             cy.window().then((win) => (win as any).__setFilter('resource-1'));
-          }).then((duration: number) => browserDurations.push(duration));
+          }).then((duration: number) => {
+            browserDuration = duration;
+          });
 
           waitForUpdate();
 
-          cy.get('@profilerData').then((data: any) =>
-            collectUpdates(data, updateSamples),
-          );
+          cy.get('@profilerData').then((data: any) => {
+            const updates = data.filter((d: any) => d.phase === 'update');
+            if (updates.length === 0) return;
+            samples.push({
+              actualDuration: updates.reduce(
+                (sum: number, c: any) => sum + c.actualDuration,
+                0,
+              ),
+              baseDuration: updates[updates.length - 1].baseDuration,
+              commitCount: updates.length,
+              browserDuration,
+            });
+          });
 
           // Reset for next sample
           cy.get('@profilerData').then((data: any) => data.splice(0));
@@ -263,14 +252,9 @@ describe('GenericList performance', () => {
         });
 
         cy.then(() => {
-          expect(
-            updateSamples.length,
-            'all samples must be collected',
-          ).to.equal(SAMPLES);
-          const samples = updateSamples.map((s, i) => ({
-            ...s,
-            browserDuration: browserDurations[i] ?? 0,
-          }));
+          expect(samples.length, 'all samples must be collected').to.equal(
+            SAMPLES,
+          );
           samples.forEach(validateSample);
           allScenarios.push(buildScenarioSummary('filter', size, samples));
         });
@@ -282,12 +266,7 @@ describe('GenericList performance', () => {
     SIZES.forEach((size) => {
       it(`sorts with ${size} dataset`, () => {
         const entries = generateEntries(size);
-        const updateSamples: {
-          actualDuration: number;
-          baseDuration: number;
-          commitCount: number;
-        }[] = [];
-        const browserDurations: number[] = [];
+        const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
           <SortWrapper
@@ -304,26 +283,35 @@ describe('GenericList performance', () => {
           // Alternate ASC/DESC each sample so each call actually triggers a re-render
           const asc = i % 2 === 0;
 
+          let browserDuration = 0;
+
           measureInteraction(`sort-${size}-${i}`, () => {
             cy.window().then((win) => (win as any).__triggerSort(asc));
-          }).then((duration: number) => browserDurations.push(duration));
+          }).then((duration: number) => {
+            browserDuration = duration;
+          });
 
           waitForUpdate();
 
-          cy.get('@profilerData').then((data: any) =>
-            collectUpdates(data, updateSamples),
-          );
+          cy.get('@profilerData').then((data: any) => {
+            const updates = data.filter((d: any) => d.phase === 'update');
+            if (updates.length === 0) return;
+            samples.push({
+              actualDuration: updates.reduce(
+                (sum: number, c: any) => sum + c.actualDuration,
+                0,
+              ),
+              baseDuration: updates[updates.length - 1].baseDuration,
+              commitCount: updates.length,
+              browserDuration,
+            });
+          });
         });
 
         cy.then(() => {
-          expect(
-            updateSamples.length,
-            'all samples must be collected',
-          ).to.equal(SAMPLES);
-          const samples = updateSamples.map((s, i) => ({
-            ...s,
-            browserDuration: browserDurations[i] ?? 0,
-          }));
+          expect(samples.length, 'all samples must be collected').to.equal(
+            SAMPLES,
+          );
           samples.forEach(validateSample);
           allScenarios.push(buildScenarioSummary('sort', size, samples));
         });
@@ -336,12 +324,7 @@ describe('GenericList performance', () => {
     (['medium', 'large'] as DatasetSize[]).forEach((size) => {
       it(`paginates with ${size} dataset`, () => {
         const entries = generateEntries(size);
-        const updateSamples: {
-          actualDuration: number;
-          baseDuration: number;
-          commitCount: number;
-        }[] = [];
-        const browserDurations: number[] = [];
+        const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
           <GenericList
@@ -355,27 +338,36 @@ describe('GenericList performance', () => {
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
 
+          let browserDuration = 0;
+
           measureInteraction(`pagination-${size}-${i}`, () => {
             cy.get('#next-page-link').click({ force: true });
-          }).then((duration: number) => browserDurations.push(duration));
+          }).then((duration: number) => {
+            browserDuration = duration;
+          });
 
-          cy.get('@profilerData').then((data: any) =>
-            collectUpdates(data, updateSamples),
-          );
+          cy.get('@profilerData').then((data: any) => {
+            const updates = data.filter((d: any) => d.phase === 'update');
+            if (updates.length === 0) return;
+            samples.push({
+              actualDuration: updates.reduce(
+                (sum: number, c: any) => sum + c.actualDuration,
+                0,
+              ),
+              baseDuration: updates[updates.length - 1].baseDuration,
+              commitCount: updates.length,
+              browserDuration,
+            });
+          });
 
           // Reset to first page for next sample
           cy.get('#previous-page-link').click({ force: true });
         });
 
         cy.then(() => {
-          expect(
-            updateSamples.length,
-            'all samples must be collected',
-          ).to.equal(SAMPLES);
-          const samples = updateSamples.map((s, i) => ({
-            ...s,
-            browserDuration: browserDurations[i] ?? 0,
-          }));
+          expect(samples.length, 'all samples must be collected').to.equal(
+            SAMPLES,
+          );
           samples.forEach(validateSample);
           allScenarios.push(buildScenarioSummary('pagination', size, samples));
         });
@@ -394,12 +386,7 @@ describe('GenericList performance', () => {
           metadata: { ...e.metadata, name: `updated-${i}` },
         }));
 
-        const updateSamples: {
-          actualDuration: number;
-          baseDuration: number;
-          commitCount: number;
-        }[] = [];
-        const browserDurations: number[] = [];
+        const samples: RenderSample[] = [];
 
         cy.mountWithProfiler(
           <PollingWrapper
@@ -415,26 +402,35 @@ describe('GenericList performance', () => {
 
           const nextEntries = i % 2 === 0 ? entriesB : entriesA;
 
+          let browserDuration = 0;
+
           measureInteraction(`entry-update-${size}-${i}`, () => {
             cy.window().then((win) => (win as any).__setEntries(nextEntries));
-          }).then((duration: number) => browserDurations.push(duration));
+          }).then((duration: number) => {
+            browserDuration = duration;
+          });
 
           waitForUpdate();
 
-          cy.get('@profilerData').then((data: any) =>
-            collectUpdates(data, updateSamples),
-          );
+          cy.get('@profilerData').then((data: any) => {
+            const updates = data.filter((d: any) => d.phase === 'update');
+            if (updates.length === 0) return;
+            samples.push({
+              actualDuration: updates.reduce(
+                (sum: number, c: any) => sum + c.actualDuration,
+                0,
+              ),
+              baseDuration: updates[updates.length - 1].baseDuration,
+              commitCount: updates.length,
+              browserDuration,
+            });
+          });
         });
 
         cy.then(() => {
-          expect(
-            updateSamples.length,
-            'all samples must be collected',
-          ).to.equal(SAMPLES);
-          const samples = updateSamples.map((s, i) => ({
-            ...s,
-            browserDuration: browserDurations[i] ?? 0,
-          }));
+          expect(samples.length, 'all samples must be collected').to.equal(
+            SAMPLES,
+          );
           samples.forEach(validateSample);
           allScenarios.push(
             buildScenarioSummary('entry-update', size, samples),
