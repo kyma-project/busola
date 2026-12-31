@@ -1,0 +1,123 @@
+[
+  {
+    "label": "Pods list",
+    "url": "http://localhost:8080/cluster/local/namespaces/default/pods",
+    "title": "Pods — Busola",
+    "concerns": [
+      {
+        "_path": "ui5-button#pod-restart|:host>button",
+        "_engineTestId": 220,
+        "_attribute": "This button element does not have an accessible name.",
+        "_bestPracticeId": 220,
+        "_element": "<button class=\"ui5-button-root\"></button>",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Add an accessible name to the button via an aria-label attribute or visible text content so assistive technology can announce its purpose."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": "Ensure interactive controls have an accessible name",
+        "_severity": 9,
+        "_noticeability": 8,
+        "_tractability": 7,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=220",
+        "_bestPracticeStandards": [
+          {
+            "id": 610,
+            "name": "WCAG 2.0 Level A"
+          },
+          {
+            "id": 1387,
+            "name": "WCAG 2.1 Level A"
+          }
+        ]
+      },
+      {
+        "_path": "ui5-page#pods-page|:host>div.ui5-page-root",
+        "_engineTestId": 711,
+        "_attribute": "This landmark region is not uniquely identifiable to assistive technology.",
+        "_bestPracticeId": 711,
+        "_element": "<div role=\"region\"></div>",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Provide an aria-label or aria-labelledby on the region so its purpose is distinguishable, per SAP Fiori landmark guidance."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": "Ensure landmark regions are uniquely identifiable",
+        "_severity": 6,
+        "_noticeability": 6,
+        "_tractability": 5,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=711",
+        "_bestPracticeStandards": [
+          {
+            "id": 1001235,
+            "name": "SAP Standards"
+          },
+          {
+            "id": 1388,
+            "name": "WCAG 2.1 Level AA"
+          }
+        ]
+      },
+      {
+        "_path": "ui5-input#pod-filter|:host>input",
+        "_engineTestId": 143,
+        "_attribute": "This form field does not have an associated label.",
+        "_bestPracticeId": 143,
+        "_element": "<input type=\"text\" class=\"ui5-input-inner\" />",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Associate the form field with a visible label, or add an aria-label / aria-labelledby attribute, so assistive technology can announce its purpose."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": "Ensure form fields have an associated label",
+        "_severity": 4,
+        "_noticeability": 4,
+        "_tractability": 6,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=143",
+        "_bestPracticeStandards": [
+          {
+            "id": 610,
+            "name": "WCAG 2.0 Level A"
+          },
+          {
+            "id": 1387,
+            "name": "WCAG 2.1 Level A"
+          }
+        ]
+      },
+      {
+        "_path": "ui5-table#pods-table thead th:nth-child(3)",
+        "_engineTestId": 455,
+        "_attribute": "The contrast ratio of the text against its background is below 4.5:1.",
+        "_bestPracticeId": 455,
+        "_element": "<th style=\"color:#9b9b9b;background:#ffffff\">Status</th>",
+        "_fixType": {
+          "domSpec": null,
+          "helperText": "Increase the text/background contrast ratio to at least 4.5:1 for normal text by using a darker foreground token."
+        },
+        "_needsReview": false,
+        "_bestPracticeDescription": "Ensure sufficient text color contrast",
+        "_severity": 5,
+        "_noticeability": 5,
+        "_tractability": 4,
+        "_bestPracticeDetailsUrl": "https://sap.levelaccess.net/public/standards/view_best_practice.php?best_practice_id=455",
+        "_bestPracticeStandards": [
+          {
+            "id": 611,
+            "name": "WCAG 2.0 Level AA"
+          },
+          {
+            "id": 1388,
+            "name": "WCAG 2.1 Level AA"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "label": "Cluster Overview",
+    "url": "http://localhost:8080/cluster/local/overview",
+    "title": "Cluster Overview — Busola",
+    "concerns": []
+  }
+]
