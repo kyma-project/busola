@@ -285,6 +285,7 @@ describe('GenericList performance', () => {
             pagination={{ itemsPerPage: 10 }}
           />,
         );
+        cy.get('ui5-table-row,tr[role="row"]').should('have.length.gte', 1);
 
         Cypress._.times(SAMPLES, (i) => {
           cy.get('@profilerData').then((data: any) => data.splice(0));
@@ -292,10 +293,15 @@ describe('GenericList performance', () => {
           let browserDuration = 0;
 
           measureInteraction(`pagination-${size}-${i}`, () => {
-            cy.get('#next-page-link').click({ force: true });
+            cy.get('#next-page-link').click();
           }).then((duration: number) => {
             browserDuration = duration;
           });
+
+          waitForUpdate();
+          cy.contains('resource-10', { includeShadowDom: false }).should(
+            'be.visible',
+          );
 
           cy.get('@profilerData').then((data: any) => {
             const updates = data.filter((d: any) => d.phase === 'update');
@@ -312,7 +318,9 @@ describe('GenericList performance', () => {
           });
 
           // Reset to first page for next sample
-          cy.get('#previous-page-link').click({ force: true });
+          cy.get('@profilerData').then((data: any) => data.splice(0));
+          cy.get('#previous-page-link').click();
+          waitForUpdate();
         });
 
         cy.then(() => {
