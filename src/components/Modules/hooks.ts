@@ -36,6 +36,7 @@ import { usePost } from 'shared/hooks/BackendAPI/usePost';
 import { usePopulateWithNamespace } from 'hooks/usePopulateWithNamespace';
 import { useTranslation } from 'react-i18next';
 import type { K8sResource } from 'types';
+import { retryOnError } from 'shared/utils/retry';
 import {
   clearVisibleInterval,
   setVisibleInterval,
@@ -436,10 +437,14 @@ export function useGetAllSourceYAMLModuleTemplates(sourceURLs: string[]) {
       return;
     }
 
+    let cancelled = false;
     setLoading(true);
     Promise.allSettled(
-      validURLs.map((url) => postForCommunityResources(post, url)),
+      validURLs.map((url) =>
+        retryOnError(() => postForCommunityResources(post, url)),
+      ),
     ).then((results) => {
+      if (cancelled) return;
       const allResources = results
         .filter((r) => r.status === 'fulfilled')
         .flatMap((r) =>
@@ -448,6 +453,9 @@ export function useGetAllSourceYAMLModuleTemplates(sourceURLs: string[]) {
       setResources(allResources);
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceURLs.join(',')]);
 
@@ -482,10 +490,14 @@ export function useGetYAMLModuleTemplates(sourceURL: string) {
     }
 
     if (sourceURL.endsWith('.yaml')) {
+      let cancelled = false;
       (async function () {
         setLoading(true);
         try {
-          const allResources = await postForCommunityResources(post, sourceURL);
+          const allResources = await retryOnError(() =>
+            postForCommunityResources(post, sourceURL),
+          );
+          if (cancelled) return;
           const allowedToApply = filterResources(allResources);
           const formatted = allowedToApply?.map((r: any) => {
             return { value: r };
@@ -495,14 +507,17 @@ export function useGetYAMLModuleTemplates(sourceURL: string) {
 
           setResources(formatted);
         } catch (e) {
-          if (e instanceof HttpError) {
+          if (!cancelled && e instanceof HttpError) {
             setResources([]);
             setError(t('modules.community.messages.source-yaml-invalid-url'));
           }
         } finally {
-          setLoading(false);
+          if (!cancelled) setLoading(false);
         }
       })();
+      return () => {
+        cancelled = true;
+      };
     } else {
       setResources([]);
 

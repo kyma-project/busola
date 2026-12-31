@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef } from 'react';
+import { useState, useContext, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -12,22 +12,8 @@ import {
   TableSelectionMultiDomRef,
   Text,
 } from '@ui5/webcomponents-react';
-import {
-  DEFAULT_K8S_NAMESPACE,
-  getModuleName,
-  ModuleTemplateType,
-} from 'components/Modules/support';
-import { useAtomValue } from 'jotai';
-import { useSingleGet } from 'shared/hooks/BackendAPI/useGet';
-import { useUpdate } from 'shared/hooks/BackendAPI/useMutation';
-import { usePost } from 'shared/hooks/BackendAPI/usePost';
-import { allNodesAtomSync } from 'state/navigation/allNodesAtom';
-import {
-  fetchResourcesToApply,
-  getUpdateTemplate,
-} from '../../../community/communityModulesHelpers';
-import { uploadResource } from '../../../community/communityModulesInstallHelpers';
-import { useUploadResources } from 'resources/Namespaces/YamlUpload/useUploadResources';
+import { getModuleName, ModuleTemplateType } from 'components/Modules/support';
+import { getUpdateTemplate } from '../../../community/communityModulesHelpers';
 import { useNotification } from 'shared/contexts/NotificationContext';
 import { ModuleTemplatesContext } from 'components/Modules/providers/ModuleTemplatesProvider';
 import { CommunityModuleContext } from 'components/Modules/community/providers/CommunityModuleProvider';
@@ -35,6 +21,7 @@ import {
   useDeleteOldModuleTemplates,
   DeleteOldModulesCheck,
 } from '../DeleteOldModulesCheck/DeleteOldModulesCheck';
+import { useUpdateCommunityModules } from '../useUpdateCommunityModules';
 
 type UpdatableModule = {
   moduleName: string;
@@ -43,59 +30,20 @@ type UpdatableModule = {
   moduleTpl: ModuleTemplateType;
 };
 
-async function applyModuleTemplateResources(
-  moduleTpls: ModuleTemplateType[],
-  namespaceId: string,
-  clusterNodes: any[],
-  namespaceNodes: any[],
-  postRequest: any,
-  patchRequest: any,
-  singleGet: any,
-) {
-  await Promise.all(
-    moduleTpls
-      .filter((tpl) => tpl.metadata.creationTimestamp === undefined)
-      .map((tpl) =>
-        uploadResource(
-          { value: tpl },
-          namespaceId,
-          clusterNodes,
-          namespaceNodes,
-          postRequest,
-          patchRequest,
-          singleGet,
-        ),
-      ),
-  );
-}
-
 export const UpdateAllModulesButton = () => {
   const { t } = useTranslation();
-  const postRequest = usePost();
-  const patchRequest = useUpdate();
-  const singleGet = useSingleGet();
   const notification = useNotification();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedModuleNames, setSelectedModuleNames] = useState<Set<string>>(
     new Set(),
   );
-  const [resourcesToApply, setResourcesToApply] = useState<{ value: any }[]>(
-    [],
-  );
-  const [pendingUpdate, setPendingUpdate] = useState(false);
+  const updateCommunityModules = useUpdateCommunityModules();
 
   const selectionRef = useRef<TableSelectionMultiDomRef | null>(null);
 
   const { preloadedCommunityTemplates } = useContext(ModuleTemplatesContext);
   const { installedCommunityModules, installedCommunityModuleTemplates } =
     useContext(CommunityModuleContext);
-
-  const clusterNodes = useAtomValue(allNodesAtomSync).filter(
-    (node) => !node.namespaced,
-  );
-  const namespaceNodes = useAtomValue(allNodesAtomSync).filter(
-    (node) => node.namespaced,
-  );
 
   const updatableModules: UpdatableModule[] = installedCommunityModules
     .map((installedModule) => {
@@ -114,7 +62,11 @@ export const UpdateAllModulesButton = () => {
     })
     .filter((m): m is UpdatableModule => m !== null);
 
-  const allOldModuleTemplates = updatableModules.flatMap(
+  const selectedModules = updatableModules.filter((m) =>
+    selectedModuleNames.has(m.moduleName),
+  );
+
+  const oldModuleTemplates = selectedModules.flatMap(
     ({ moduleName, newVersion }) =>
       (installedCommunityModuleTemplates.items ?? []).filter(
         (tpl) =>
@@ -125,49 +77,7 @@ export const UpdateAllModulesButton = () => {
   );
 
   const { deleteOldTemplates, setDeleteOldTemplate, deleteOldTemplate } =
-    useDeleteOldModuleTemplates(allOldModuleTemplates);
-
-  const uploadResources = useUploadResources(
-    resourcesToApply,
-    setResourcesToApply,
-    () => {},
-    DEFAULT_K8S_NAMESPACE,
-  );
-
-  useEffect(() => {
-    if (pendingUpdate && resourcesToApply.length > 0) {
-      const selectedTpls = updatableModules
-        .filter((m) => selectedModuleNames.has(m.moduleName))
-        .map((m) => m.moduleTpl);
-
-      uploadResources();
-      applyModuleTemplateResources(
-        selectedTpls,
-        DEFAULT_K8S_NAMESPACE,
-        clusterNodes,
-        namespaceNodes,
-        postRequest,
-        patchRequest,
-        singleGet,
-      )
-        .then(() => {
-          notification.notifySuccess({
-            content: t('modules.community.messages.modules-updated'),
-          });
-        })
-        .catch((e) => {
-          notification.notifyError({
-            content: t('modules.community.messages.install-failure', {
-              resourceType: [...selectedModuleNames].join(', '),
-              error: e instanceof Error ? e.message : '',
-            }),
-          });
-        });
-
-      setPendingUpdate(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingUpdate, resourcesToApply]);
+    useDeleteOldModuleTemplates(oldModuleTemplates);
 
   if (updatableModules.length === 0) return null;
 
@@ -195,15 +105,23 @@ export const UpdateAllModulesButton = () => {
     // Wait for the browser to paint the toast before starting async work.
     await new Promise((resolve) => requestAnimationFrame(resolve));
 
-    await deleteOldTemplates();
+    const newTemplates = selectedModules.map((m) => m.moduleTpl);
 
-    const templateMap = new Map<string, ModuleTemplateType>();
-    updatableModules
-      .filter((m) => selectedModuleNames.has(m.moduleName))
-      .forEach((m) => templateMap.set(m.moduleName, m.moduleTpl));
+    try {
+      await updateCommunityModules(newTemplates);
+      await deleteOldTemplates(newTemplates);
 
-    await fetchResourcesToApply(templateMap, setResourcesToApply, postRequest);
-    setPendingUpdate(true);
+      notification.notifySuccess({
+        content: t('modules.community.messages.modules-updated'),
+      });
+    } catch (e) {
+      notification.notifyError({
+        content: t('modules.community.messages.install-failure', {
+          resourceType: selectedModules.map((m) => m.moduleName).join(', '),
+          error: e instanceof Error ? e.message : '',
+        }),
+      });
+    }
   };
 
   return (
@@ -275,7 +193,7 @@ export const UpdateAllModulesButton = () => {
               )}
           </Table>
           <DeleteOldModulesCheck
-            oldModuleTemplates={allOldModuleTemplates}
+            oldModuleTemplates={oldModuleTemplates}
             deleteOldTemplate={deleteOldTemplate}
             setDeleteOldTemplate={setDeleteOldTemplate}
           />

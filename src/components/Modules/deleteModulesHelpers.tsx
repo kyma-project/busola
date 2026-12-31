@@ -8,7 +8,7 @@ import {
 import { PostFn } from 'shared/hooks/BackendAPI/usePost';
 import { NavNode } from 'state/types';
 import { getUrl } from 'resources/Namespaces/YamlUpload/useUploadResources';
-import { postForCommunityResources } from 'components/Modules/community/communityModulesHelpers';
+import { getAllResourcesYamls } from 'components/Modules/community/communityModulesHelpers';
 import { HttpError } from 'shared/hooks/BackendAPI/config';
 import retry from 'shared/utils/retry';
 import { TFunction } from 'i18next';
@@ -112,14 +112,10 @@ export const getCommunityResources = async (
 
   const resources = (module?.spec as any)?.resources;
   if (resources?.length) {
-    const yamlRes = await Promise.all(
-      resources.map(async (res: any) => {
-        if (res.link) {
-          return await postForCommunityResources(post, res.link);
-        }
-      }),
+    return await getAllResourcesYamls(
+      resources.map((res: any) => res.link),
+      post,
     );
-    return yamlRes.flat();
   }
   return [];
 };
