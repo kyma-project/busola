@@ -5,6 +5,8 @@ export default defineConfig({
     screenshotOnRunFailure: false,
     includeShadowDom: true,
     allowCypressEnv: false,
+    viewportWidth: 1280,
+    viewportHeight: 720,
     devServer: {
       framework: 'react',
       bundler: 'vite',

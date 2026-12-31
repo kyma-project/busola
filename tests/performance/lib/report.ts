@@ -25,6 +25,7 @@ export type PerfSummary = {
   component: string;
   generatedAt: string;
   settings: { samples: number };
+  env?: { node: string; browser: string; viewport: string; sha: string };
   scenarios: ScenarioSummary[];
 };
 
@@ -51,6 +52,7 @@ export function buildSummary(
   component: string,
   settings: { samples: number },
   scenarios: ScenarioSummary[],
+  env?: PerfSummary['env'],
 ): PerfSummary {
   if (scenarios.length === 0) {
     throw new Error('summary requires at least one scenario');
@@ -60,6 +62,7 @@ export function buildSummary(
     component,
     generatedAt: new Date().toISOString(),
     settings,
+    ...(env && { env }),
     scenarios,
   };
 }

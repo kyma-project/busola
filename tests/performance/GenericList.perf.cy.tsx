@@ -86,6 +86,12 @@ describe('GenericList performance', () => {
         COMPONENT,
         { samples: SAMPLES },
         allScenarios,
+        {
+          node: process.version,
+          browser: `${Cypress.browser.name} ${Cypress.browser.version}`,
+          viewport: `${Cypress.config('viewportWidth')}x${Cypress.config('viewportHeight')}`,
+          sha: Cypress.env('SHA') ?? 'unknown',
+        },
       );
       writeSummary(summary);
     });
