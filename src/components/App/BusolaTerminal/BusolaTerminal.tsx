@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { Button, Card, Title } from '@ui5/webcomponents-react';
+import { isSettingsOpenAtom } from 'state/settings/isSettingsModalOpenAtom';
 import { showTerminalAtom } from 'state/showTerminalAtom';
 import { terminalSessionAtom } from 'state/terminalSessionAtom';
 import { clusterAtom } from 'state/clusterAtom';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { attachThemeLoaded, detachThemeLoaded } from '@ui5/webcomponents-base';
 import { getXtermTheme } from './terminalThemes';
 import { useTerminalSession } from './useTerminalSession';
+import { TerminalInfoButton } from './TerminalInfoButton';
 import './BusolaTerminal.scss';
 import '@xterm/xterm/css/xterm.css';
 
@@ -56,6 +58,7 @@ export function BusolaTerminal({
   const location = useLocation();
   const [showTerminal, setShowTerminal] = useAtom(showTerminalAtom);
   const sessionInfo = useAtomValue(terminalSessionAtom);
+  const setSettingsOpen = useSetAtom(isSettingsOpenAtom);
   const { connect, disconnect } = useTerminalSession();
   const disconnectRef = useRef(disconnect);
   const cluster = useAtomValue(clusterAtom);
@@ -190,8 +193,16 @@ export function BusolaTerminal({
               {statusLabel && (
                 <span className="terminal-card__status"> — {statusLabel}</span>
               )}
+              <TerminalInfoButton />
             </Title>
             <div>
+              <Button
+                design="Transparent"
+                accessibleName="settings-terminal"
+                icon="action-settings"
+                tooltip={t('navigation.settings.title')}
+                onClick={() => setSettingsOpen(true)}
+              />
               <Button
                 design="Transparent"
                 accessibleName="full-screen-terminal"
