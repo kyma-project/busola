@@ -18,6 +18,7 @@ const goodLhr = () => ({
       numericValue: 0.02,
       scoreDisplayMode: 'numeric',
     },
+    'speed-index': { numericValue: 1800.7, scoreDisplayMode: 'numeric' },
   },
 });
 
@@ -28,6 +29,7 @@ describe('extractMetrics', () => {
       lcp: 2500,
       tbt: 150,
       cls: 0.02,
+      speedIndex: 1800.7,
       performanceScore: 87,
     });
   });
@@ -68,12 +70,34 @@ describe('extractMetrics', () => {
     expect(() => extractMetrics(lhr)).toThrow();
   });
 
-  it('exposes the four web-vitals audit keys', () => {
+  it('throws when the speed-index audit is missing, in error, or invalid', () => {
+    const missing = goodLhr();
+    delete missing.audits['speed-index'];
+    expect(() => extractMetrics(missing)).toThrow(
+      'invalid measurement: missing audit speed-index',
+    );
+    const errored = goodLhr();
+    errored.audits['speed-index'] = {
+      numericValue: null,
+      scoreDisplayMode: 'error',
+    };
+    expect(() => extractMetrics(errored)).toThrow(
+      'invalid measurement: audit speed-index is in error',
+    );
+    const nan = goodLhr();
+    nan.audits['speed-index'].numericValue = NaN;
+    expect(() => extractMetrics(nan)).toThrow(
+      'invalid measurement: speed-index',
+    );
+  });
+
+  it('exposes the performance audit keys', () => {
     expect(Object.keys(PERFORMANCE_AUDIT_KEYS)).toEqual([
       'fcp',
       'lcp',
       'tbt',
       'cls',
+      'speedIndex',
     ]);
   });
 });

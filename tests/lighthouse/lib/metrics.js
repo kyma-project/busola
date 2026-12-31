@@ -3,6 +3,7 @@ export const PERFORMANCE_AUDIT_KEYS = {
   lcp: 'largest-contentful-paint',
   tbt: 'total-blocking-time',
   cls: 'cumulative-layout-shift',
+  speedIndex: 'speed-index',
 };
 
 const assertFinite = (value, label) => {
@@ -50,6 +51,7 @@ export const extractMetrics = (lhr) => {
     lcp: metrics.lcp,
     tbt: metrics.tbt,
     cls: metrics.cls,
+    speedIndex: metrics.speedIndex,
     performanceScore: metrics.performanceScore,
   };
 };

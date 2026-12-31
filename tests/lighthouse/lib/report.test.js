@@ -4,6 +4,7 @@ import {
   collectToolVersions,
   resolveSampleCount,
   buildPageReport,
+  buildSampleReport,
   buildSummary,
 } from './report.js';
 
@@ -40,16 +41,48 @@ describe('collectToolVersions', () => {
 
 describe('buildPageReport', () => {
   it('attaches the median and throws on no samples', () => {
-    const m = (fcp) => ({ fcp, lcp: 1, tbt: 1, cls: 0, performanceScore: 90 });
+    const m = (fcp, speedIndex) => ({
+      fcp,
+      lcp: 1,
+      tbt: 1,
+      cls: 0,
+      speedIndex,
+      performanceScore: 90,
+    });
     const r = buildPageReport({
       name: 'clusters',
       url: 'u',
-      samples: [m(100), m(300), m(200)],
+      samples: [m(100, 1500), m(300, 2500), m(200, 2000)],
     });
     expect(r.median.fcp).toBe(200);
+    expect(r.median.speedIndex).toBe(2000);
     expect(() =>
       buildPageReport({ name: 'x', url: 'u', samples: [] }),
     ).toThrow();
+  });
+});
+
+describe('buildSampleReport', () => {
+  it('includes speedIndex in the sample metrics', () => {
+    const metrics = {
+      fcp: 100,
+      lcp: 200,
+      tbt: 10,
+      cls: 0,
+      speedIndex: 1800,
+      performanceScore: 90,
+    };
+    const report = buildSampleReport({
+      name: 'clusters',
+      url: 'u',
+      index: 1,
+      revision: 'sha',
+      toolVersions: {},
+      settings: {},
+      metrics,
+    });
+    expect(report.schema).toBe('busola-lighthouse-sample');
+    expect(report.metrics.speedIndex).toBe(1800);
   });
 });
 
