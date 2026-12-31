@@ -25,7 +25,7 @@ export type PerfSummary = {
   component: string;
   generatedAt: string;
   settings: { samples: number };
-  env?: { node: string; browser: string; viewport: string; sha: string };
+  env?: { node: string; browser: string; viewport: string };
   scenarios: ScenarioSummary[];
 };
 

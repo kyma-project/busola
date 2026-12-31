@@ -45,8 +45,6 @@ jobs:
       - name: Run performance tests
         shell: bash
         run: npm run perf-test
-        env:
-          CYPRESS_SHA: ${{ github.sha }}
       - name: Upload performance report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -132,8 +130,8 @@ jobs:
             const foot = [
               `${current.settings.samples} samples`,
               current.generatedAt,
+              `SHA \`${context.sha.slice(0, 7)}\``,
               ...(current.env ? [
-                `SHA \`${current.env.sha.slice(0, 7)}\``,
                 current.env.browser,
                 `Node \`${current.env.node}\``,
                 current.env.viewport,
