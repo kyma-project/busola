@@ -30,6 +30,7 @@ jobs:
   run-smoke-test-prod:
     runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,19 +38,21 @@ jobs:
       - name: Merge with latest main
         if: inputs.trigger_env != 'release-trigger'
         uses: ./.github/actions/merge
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        name: Setup node
+        timeout-minutes: 2
+        with:
+          node-version: 26
       - name: Install k3d
         shell: bash
         env:
           K3D_URL: https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh
-        run: curl --silent --fail $K3D_URL | bash
+        run: curl --silent --show-error --fail --retry 7 $K3D_URL | bash
       - name: Setup Kyma
         shell: bash
         run: |
           ./.github/scripts/provision_k3d_for_kyma.sh | tee kyma-provision.log
           ./.github/scripts/install-kyma.sh | tee kyma-alpha-deploy.log
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
       - name: Build Busola Docker Image
         shell: bash
         run: docker build -t "${IMG}" -f Dockerfile . | tee busola-build.log
@@ -71,6 +74,7 @@ jobs:
           npm ci && npm run "test:smoke-extensions"
       - name: Uploads artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 2
         if: ${{ always() }}
         with:
           name: cypress-${{ github.job }}
@@ -78,6 +82,7 @@ jobs:
           retention-days: 30
       - name: Upload Kyma Dashboard logs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 2
         if: ${{ always() }}
         with:
           name: kyma-dashboard-logs-${{ github.job }}
